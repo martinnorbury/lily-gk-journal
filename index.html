@@ -677,6 +677,7 @@
 
 <div id="gk-root">
 
+  <div id="cloud-banner" style="position:sticky; top:0; z-index:50;"></div>
   <div class="gk-header">
     <div class="header-version" id="header-version"></div>
     <h1 id="gk-greeting">This Week</h1>
@@ -830,8 +831,9 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
   }
 
-  var APP_VERSION = 'v96';
+  var APP_VERSION = 'v97';
   var CHANGELOG = [
+    { version:'v97', notes:'Cloud save check. The app now checks the shared database every time it opens (and again when it comes back to the front after 6 hours) and shows a banner: green when it is saved, red when the database cannot be reached (for example it has been paused). Changes made while it was down are kept on the device and are pushed up when it returns instead of being overwritten.' },
     { version:'v96', notes:'Block dates: Chelsea does not publish fixed start and end dates for the 2026/27 blocks (Induction slide 22: Pre-season, Block 1 and Block 2 to December; Blocks 3 to 5 to May; blocks run about six weeks and are flexible). The Journal now uses two start dates you can change at the bottom of the Journal tab. Defaults follow the six-week syllabus cycles: Block 1 from 7 Sep, Block 2 from 19 Oct. Nothing else uses these dates.' },
     { version:'v95', notes:'Aligned to the 2026/27 GK structure. Blocks are Pre-season / Summer, Block 1 and Block 2 (current); Blocks 3 to 5 are left open. No block is tied to Unite, Lead, Brave or Edge: those four are shown as qualities across every block (Edge = ownership actions). Xmas cards are now three: first-half numbers (with minutes played), match evidence on the 20 attributes with the 2 Oct feedback, and Jan to May goals. Each finished match has a Locked / Verified toggle at the top of its review and a badge in the list. The weekly review prompt asks about the four qualities every week.' },
     { version:'v94', notes:'Journal is now results by block, not by week. Each block (Unite, Lead, Brave, Edge, plus the summer before Block 1) is one card holding everything in its dates: matches, training notes, weekly reviews, the 3 IFAs, attributes shown and the match moments. No week cards, so no missing weeks.' },
@@ -2749,6 +2751,70 @@
     setTimeout(function(){ try{ input.focus(); }catch(e){} }, 50);
   }
 
+
+  // ---------- Cloud check (v97): is the shared database reachable? ----------
+  var CLOUD_KEY = 'gk_cloud_status';
+  var saveSeq = 0;
+  function getCloud(){ try{ return JSON.parse(localStorage.getItem(CLOUD_KEY) || '{}') || {}; }catch(e){ return {}; } }
+  function putCloud(patch){
+    var c = getCloud(); for(var k in patch){ if(patch[k] === null) delete c[k]; else c[k] = patch[k]; }
+    try{ localStorage.setItem(CLOUD_KEY, JSON.stringify(c)); }catch(e){}
+    renderCloudBanner();
+  }
+  function cloudWhen(iso){
+    if(!iso) return 'never on this device';
+    var d = new Date(iso), n = new Date(), same = d.toDateString() === n.toDateString();
+    return (same ? 'today' : d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' })) + ' at ' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+  }
+  function cloudDown(why){ putCloud({ status:'down', why:why, lastCheck:new Date().toISOString() }); }
+  function cloudOk(syncedAt){ putCloud({ status:'ok', why:null, lastOk:new Date().toISOString(), lastCheck:new Date().toISOString(), lastSynced:syncedAt || getCloud().lastSynced || null }); }
+  function cloudWhy(err, res){
+    if(res && res.status >= 500) return 'The database answered with an error (' + res.status + '). It may be paused or starting up.';
+    if(typeof navigator !== 'undefined' && navigator.onLine === false) return 'This device is offline.';
+    return 'The database could not be reached. If this device is online, the Supabase project has probably been paused.';
+  }
+  function renderCloudBanner(){
+    var el = document.getElementById('cloud-banner'); if(!el) return;
+    var c = getCloud();
+    if(c.status === 'down'){
+      el.innerHTML = '<div style="background:#4a1414; color:#ffd6d6; border:1px solid #a33; border-radius:10px; margin:8px 12px; padding:10px 12px; font-size:13px; line-height:1.4;">' +
+        '<b>Cloud save is not working.</b> ' + escapeHtml(c.why || '') + ' Everything you add is kept on this device only until it is fixed' + (c.dirtySince ? ' (unsent changes since ' + escapeHtml(cloudWhen(c.dirtySince)) + ')' : '') + '. Last saved to the cloud ' + escapeHtml(cloudWhen(c.lastOk)) + '.' +
+        '<div style="margin-top:6px;">Tell Martin. He can restore the project in Supabase (or ask Claude).</div>' +
+        '<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="btn btn-ghost" id="cloud-retry" style="padding:6px 12px;">Check again</button><button type="button" class="btn btn-ghost" id="cloud-backup" style="padding:6px 12px;">Backup</button></div></div>';
+      var r = document.getElementById('cloud-retry'); if(r) r.addEventListener('click', function(){ checkCloud(true); });
+      var b = document.getElementById('cloud-backup'); if(b) b.addEventListener('click', function(){ openBackupModal(); });
+    } else if(c.conflict){
+      el.innerHTML = '<div style="background:#4a3a14; color:#ffe9b8; border:1px solid #a82; border-radius:10px; margin:8px 12px; padding:10px 12px; font-size:13px; line-height:1.4;"><b>Changes from this device were not merged.</b> The cloud had been changed from elsewhere since. A copy of this device\'s version was kept. Tell Martin before adding anything else.<div style="margin-top:8px;"><button type="button" class="btn btn-ghost" id="cloud-conflict" style="padding:6px 12px;">Download the kept copy</button></div></div>';
+      var d = document.getElementById('cloud-conflict'); if(d) d.addEventListener('click', downloadConflictCopy);
+    } else if(c.status === 'ok'){
+      el.innerHTML = '<div style="font-size:11px; color:var(--text-faint); text-align:right; padding:4px 14px 0;">☁ Saved to the cloud · checked ' + escapeHtml(cloudWhen(c.lastCheck)) + '</div>';
+    } else { el.innerHTML = ''; }
+  }
+  function downloadConflictCopy(){
+    try{
+      var raw = localStorage.getItem('gk_local_conflict_copy') || '';
+      var blob = new Blob([raw], { type:'application/json' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'lily-gk-journal-device-copy-' + todayIso() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); putCloud({ conflict:null });
+    }catch(e){ console.error(e); }
+  }
+  function checkCloud(manual){
+    if(!getPasscode()) return;
+    fetch(SUPABASE_URL + '/rest/v1/gk_journal?id=eq.' + RECORD_ID + '&select=id,updated_at', { headers: supabaseHeaders() }).then(function(res){
+      if(res.status === 401 || res.status === 403){ putCloud({ lastCheck:new Date().toISOString() }); return; }
+      if(!res.ok){ cloudDown(cloudWhy(null, res)); return; }
+      return res.json().then(function(rows){
+        var wasDown = getCloud().status === 'down';
+        cloudOk(null); // leave lastSynced alone: loadData compares it with the cloud's updated_at
+        if(wasDown){ loadData(); } // loadData keeps unsent changes from this device and pushes them
+      });
+    }).catch(function(err){ cloudDown(cloudWhy(err, null)); });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState !== 'visible') return;
+    var last = getCloud().lastCheck; if(!last || Date.now() - Date.parse(last) > 6 * 3600 * 1000) checkCloud(false);
+  });
+  window.addEventListener('online', function(){ if(getCloud().status === 'down') checkCloud(false); });
+
   function cacheLocally(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(err){ console.error('Local cache failed', err); }
   }
@@ -2765,9 +2831,11 @@
 
   function loadData(){
     if(!getPasscode()){ showPasscodeGate(); return; }
-    fetch(SUPABASE_URL + '/rest/v1/gk_journal?id=eq.' + RECORD_ID + '&select=data', {
+    var loadRes = null;
+    fetch(SUPABASE_URL + '/rest/v1/gk_journal?id=eq.' + RECORD_ID + '&select=data,updated_at', {
       headers: supabaseHeaders()
     }).then(function(res){
+      loadRes = res;
       if(res.status === 401 || res.status === 403){ throw { auth:true }; }
       if(!res.ok) throw new Error('Load failed: ' + res.status);
       return res.json();
@@ -2775,6 +2843,20 @@
       // A protected journal answers a wrong/missing passcode with an empty list, not an error.
       if(!rows || !rows.length || !rows[0] || !rows[0].data){ throw { auth:true }; }
       if(rows && rows.length && rows[0] && rows[0].data){
+        // v97: never overwrite changes that are still waiting on this device.
+        var cg = getCloud(), cloudAt = rows[0].updated_at || null, localRaw = null;
+        try{ localRaw = localStorage.getItem(STORAGE_KEY); }catch(e){}
+        if(cg.dirtySince && localRaw){
+          var cloudMoved = cg.lastSynced && cloudAt && Date.parse(cloudAt) > Date.parse(cg.lastSynced) + 2000;
+          if(!cloudMoved){
+            try{ state = JSON.parse(localRaw); }catch(e){}
+            state.goals = state.goals || []; state.mindgymLogs = state.mindgymLogs || []; state.recoveryLogs = state.recoveryLogs || []; state.syllabusOverrides = state.syllabusOverrides || {};
+            cloudOk(cloudAt); renderAll(); saveData(); return;
+          }
+          try{ localStorage.setItem('gk_local_conflict_copy', localRaw); }catch(e){}
+          putCloud({ conflict:true, dirtySince:null });
+        }
+        cloudOk(cloudAt);
         state = rows[0].data;
         state.goals = state.goals || [];
         state.mindgymLogs = state.mindgymLogs || [];
@@ -2792,17 +2874,22 @@
         return;
       }
       console.error('Supabase load failed, using local cache', err);
+      cloudDown(cloudWhy(err, loadRes));
       loadFromLocalCache();
     });
   }
 
   function saveData(){
     cacheLocally(); // instant local backstop, in case the network request fails
+    var mySeq = ++saveSeq, sentAt = new Date().toISOString();
+    if(!getCloud().dirtySince) putCloud({ dirtySince:sentAt });
     fetch(SUPABASE_URL + '/rest/v1/gk_journal', {
       method: 'POST',
       headers: supabaseHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
-      body: JSON.stringify({ id: RECORD_ID, data: state, updated_at: new Date().toISOString() })
+      body: JSON.stringify({ id: RECORD_ID, data: state, updated_at: sentAt })
     }).then(function(res){
+      if(res.ok && mySeq === saveSeq){ putCloud({ dirtySince:null }); cloudOk(sentAt); }
+      else if(res.status >= 500){ cloudDown(cloudWhy(null, res)); }
       if(res.status === 401 || res.status === 403){
         console.error('Supabase save refused: ' + res.status);
         clearPasscode();
@@ -2812,6 +2899,7 @@
       if(!res.ok) console.error('Supabase save failed: ' + res.status);
     }).catch(function(err){
       console.error('Supabase save failed', err);
+      cloudDown(cloudWhy(err, null));
     });
   }
 
@@ -8573,6 +8661,7 @@
     if(currentView === 'standards'){ renderIdpSection(); renderEnglandSection(); renderGoals(); renderStandardsView(); }
   }
 
+  renderCloudBanner();
   loadData();
 })();
 </script>
