@@ -831,8 +831,9 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
   }
 
-  var APP_VERSION = 'v97';
+  var APP_VERSION = 'v98';
   var CHANGELOG = [
+    { version:'v98', notes:'Recording a past game: type the exact video time (mm:ss) before each moment instead of stepping minutes, and see every moment entered so far in a list (tap one to tag it) without finishing the game. Minutes played is now its own control.' },
     { version:'v97', notes:'Cloud save check. The app now checks the shared database every time it opens (and again when it comes back to the front after 6 hours) and shows a banner: green when it is saved, red when the database cannot be reached (for example it has been paused). Changes made while it was down are kept on the device and are pushed up when it returns instead of being overwritten.' },
     { version:'v96', notes:'Block dates: Chelsea does not publish fixed start and end dates for the 2026/27 blocks (Induction slide 22: Pre-season, Block 1 and Block 2 to December; Blocks 3 to 5 to May; blocks run about six weeks and are flexible). The Journal now uses two start dates you can change at the bottom of the Journal tab. Defaults follow the six-week syllabus cycles: Block 1 from 7 Sep, Block 2 from 19 Oct. Nothing else uses these dates.' },
     { version:'v95', notes:'Aligned to the 2026/27 GK structure. Blocks are Pre-season / Summer, Block 1 and Block 2 (current); Blocks 3 to 5 are left open. No block is tied to Unite, Lead, Brave or Edge: those four are shown as qualities across every block (Edge = ownership actions). Xmas cards are now three: first-half numbers (with minutes played), match evidence on the 20 attributes with the 2 Oct feedback, and Jan to May goals. Each finished match has a Locked / Verified toggle at the top of its review and a badge in the list. The weekly review prompt asks about the four qualities every week.' },
@@ -4108,10 +4109,15 @@
       } else if(lastEv){
         detailRow = '<div class="trk-detail"><button type="button" class="trk-chip' + (lastEv.ask ? ' on' : '') + '" id="trk-ask">❓ Ask the coach</button></div>';
       }
-      var minuteRow = track.recap ? '<div class="trk-minute"><span class="hint" style="margin:0;">Minute</span>' + [-10,-5,-1].map(function(n){ return '<button type="button" class="trk-chip" data-min="' + n + '">' + n + '</button>'; }).join('') + '<b class="trk-minval">' + (track.recapMin || 0) + '\'</b>' + [1,5,10].map(function(n){ return '<button type="button" class="trk-chip" data-min="' + n + '">+' + n + '</button>'; }).join('') + '</div>' : '';
+      var recAtSec = (typeof track.recapAt === 'number') ? track.recapAt : Math.round((track.recapMin || 0) * 60);
+      var minuteRow = track.recap ? '<div class="trk-minute" style="flex-wrap:wrap; gap:8px;"><span class="hint" style="margin:0;">Time on the video (mm:ss) for the next moment</span><input type="text" id="trk-rec-at" inputmode="numeric" value="' + fmtClock(recAtSec) + '" style="width:90px; text-align:center;"></div>' +
+        '<div class="trk-minute"><span class="hint" style="margin:0;">Minutes played</span>' + [-10,-5,-1].map(function(n){ return '<button type="button" class="trk-chip" data-min="' + n + '">' + n + '</button>'; }).join('') + '<b class="trk-minval">' + (track.recapMin || 0) + '\'</b>' + [1,5,10].map(function(n){ return '<button type="button" class="trk-chip" data-min="' + n + '">+' + n + '</button>'; }).join('') + '</div>' : '';
+      var recList = track.recap && track.events.length ? '<div class="section-label" style="margin-top:14px;">Moments so far (tap one to tag it)</div>' + track.events.map(function(e, i){
+        return '<div class="eng-char" data-rec-ev="' + i + '" style="cursor:pointer; margin:4px 0;"><b>' + escapeHtml(fmtClock(e.t || 0)) + '</b> ' + escapeHtml(e.label) + (momentTagLine(e) ? ' <span class="card-meta">· ' + escapeHtml(momentTagLine(e)) + '</span>' : '') + '</div>';
+      }).join('') : '';
       main = minuteRow + detailRow + '<button type="button" class="trk-goal" data-opt="goal">GOAL CONCEDED</button>' + '<div class="trk-areas">' + TRACKER_AREAS.map(function(a){
         return '<button type="button" class="trk-area" data-area="' + a.key + '">' + escapeHtml(a.label) + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + recList;
     }
     var controls = '';
     if(track.status === 'live' && !trackerOverlayState.area){
@@ -4166,7 +4172,7 @@
       btn.addEventListener('click', function(){
         var opt = trackerOpt(btn.getAttribute('data-opt'));
         if(!opt) return;
-        track.events.push({ t:trackerElapsed(track), sign: opt.delta >= 0 ? '+' : '-', key:opt.key, label:opt.label, delta:opt.delta, ifa:opt.ifa || null });
+        track.events.push({ t:(track.recap && typeof track.recapAt === 'number') ? track.recapAt : trackerElapsed(track), sign: opt.delta >= 0 ? '+' : '-', key:opt.key, label:opt.label, delta:opt.delta, ifa:opt.ifa || null });
         trackerOverlayState.area = null; trackerOverlayState.sub = null;
         trackerOverlayState.detailFor = track.events.length - 1;
         if(track.recap){ var newEv = track.events[track.events.length - 1]; track.events.sort(function(a, b){ return a.t - b.t; }); trackerOverlayState.detailFor = track.events.indexOf(newEv); }
@@ -4198,6 +4204,11 @@
         trackerPersist();
         renderTrackerLive(id);
       });
+    });
+    var recAt = q('#trk-rec-at');
+    if(recAt) recAt.addEventListener('change', function(){ var v = parseClock(recAt.value); if(isNaN(v)) return; track.recapAt = Math.max(0, v); trackerPersist(); renderTrackerLive(id); });
+    ov.querySelectorAll('[data-rec-ev]').forEach(function(row){
+      row.addEventListener('click', function(){ renderTrackerTag(id, parseInt(row.getAttribute('data-rec-ev'), 10), true); });
     });
     ov.querySelectorAll('[data-min]').forEach(function(btn){
       btn.addEventListener('click', function(){
