@@ -652,9 +652,21 @@
   .ip-head{background:#034694;color:#fff;border-radius:12px;padding:14px;margin:0 0 12px}
   .ip-head-t{font-weight:700;font-size:16px}
   .ip-head-s{font-size:12px;opacity:.9;margin-top:3px}
-  .ip-tabs{display:flex;gap:6px;margin-bottom:12px}
-  .ip-tab{flex:1;padding:10px 4px;border-radius:10px;border:1px solid #034694;background:transparent;color:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  .ip-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+  .ip-tab{flex:1 0 auto;padding:10px 10px;white-space:nowrap;border-radius:10px;border:1px solid #034694;background:transparent;color:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
   .ip-tab.on{background:#034694;color:#fff}
+  .pk-tally{position:sticky;top:-18px;z-index:6;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .pk-row{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0}
+  .pk-row.full b{color:var(--lime)}
+  .pk-bar{height:6px;border-radius:4px;background:var(--surface);margin-top:6px;overflow:hidden}
+  .pk-bar i{display:block;height:100%;background:#5B9BFF}
+  .pk-msg{font-size:12.5px;color:var(--amber);margin-top:6px}
+  .pk-bucket{border:1px solid var(--line);border-radius:12px;margin-top:10px;padding:0 10px}
+  .pk-bucket>summary{padding:12px 0;font-weight:700;font-size:14px;cursor:pointer}
+  .pk-picked{border-left-color:var(--lime)!important;background:rgba(223,192,126,.08)}
+  .pk-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .pk-btns .btn{flex:1;padding:8px;min-width:110px}
+  .pk-export{width:100%;min-height:150px;font-family:'JetBrains Mono',monospace;font-size:11px;white-space:pre;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px}
   .ip-clip{border-left:4px solid #034694;margin-top:8px}
   .ip-clip.learn{border-left-color:#E8A33D}
   .ip-clip-top{display:flex;justify-content:space-between;align-items:center}
@@ -831,8 +843,9 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
   }
 
-  var APP_VERSION = 'v98';
+  var APP_VERSION = 'v99';
   var CHANGELOG = [
+    { version:'v99', notes:'New Pick 12 tab in IAP & Xmas Prep: every tracked moment from the games sorted into four buckets (IFA 1, IFA 2, IFA 3, 2 Oct / Dominate the Goal), newest game first, each with the video time ready to copy, what happened, Went Well or Learning, one-tap Oct 2 tags, and Pick as Success or Pick as Learning. A live tally shows 2 Success and 1 Learning per theme and the total out of 12. The bucket 4 filter shows saves, long-range shots and goals not yet tied to a 2 Oct target. When all 12 are chosen, a one-tap copy gives the Clip, Theme, Match, MM:SS, Type, Comment list to paste beside Hudl. Picks feed the Hudl clips tab and the briefing PDF, and a pick now belongs to one theme only.' },
     { version:'v98', notes:'Recording a past game: type the exact video time (mm:ss) before each moment instead of stepping minutes, and see every moment entered so far in a list (tap one to tag it) without finishing the game. Minutes played is now its own control.' },
     { version:'v97', notes:'Cloud save check. The app now checks the shared database every time it opens (and again when it comes back to the front after 6 hours) and shows a banner: green when it is saved, red when the database cannot be reached (for example it has been paused). Changes made while it was down are kept on the device and are pushed up when it returns instead of being overwritten.' },
     { version:'v96', notes:'Block dates: Chelsea does not publish fixed start and end dates for the 2026/27 blocks (Induction slide 22: Pre-season, Block 1 and Block 2 to December; Blocks 3 to 5 to May; blocks run about six weeks and are flexible). The Journal now uses two start dates you can change at the bottom of the Journal tab. Defaults follow the six-week syllabus cycles: Block 1 from 7 Sep, Block 2 from 19 Oct. Nothing else uses these dates.' },
@@ -1518,6 +1531,13 @@
     return picked;
   }
 
+  // v99: a picked moment belongs to ONE theme. clipArea is set by Pick 12; older picks use the first theme the moment fits.
+  function ipPickArea(e){
+    if(!e || !e.iapPick) return '';
+    if(e.clipArea && IP_AREAS.some(function(a){ return a.key === e.clipArea; })) return e.clipArea;
+    var a = IP_AREAS.find(function(x){ return ipInArea(x, e); });
+    return a ? a.key : '';
+  }
   function ipInArea(area, e){
     if(area.ifa) return evHasIfa(e, area.ifa) || revIfaOf(e).indexOf(area.ifa) >= 0;
     return IP_GOAL_OK.indexOf(e.key) > -1 || IP_GOAL_BAD.indexOf(e.key) > -1;
@@ -1636,7 +1656,8 @@
         (m.t.events || []).forEach(function(e){
           var clock = fmtClock(off + (e.t || 0)) + trkStar(m.t);
           var item = { date:m.date, opp:m.opp, clock:clock, key:e.key, label:e.label, delta:e.delta, tags:momentTagLine(e), tagged:momentTagged(e) };
-          var mine = e.iapPick && ipInArea(area, e);
+          var pa = ipPickArea(e), mine = e.iapPick && pa === area.key;
+          if(e.iapPick && pa && !mine) return;
           if(mine){ item.mine = true; if(e.iapPick === 'S'){ item.delta = 99; succ.push(item); } else { item.delta = -99; learn.push(item); } }
           else if(area.succ(e)){ if(item.tagged) item.delta += 0.6; succ.push(item); } else if(area.learn(e)){ if(item.tagged) item.delta -= 0.6; learn.push(item); }
         });
@@ -1644,7 +1665,8 @@
       succ.sort(function(a, b){ return (b.delta - a.delta) || (a.date < b.date ? 1 : -1); });
       learn.sort(function(a, b){ return (a.delta - b.delta) || (a.date < b.date ? 1 : -1); });
       function fill(kind, want, list){
-        var got = ipPickDistinct(list, want);
+        var chosen = list.filter(function(x){ return x.mine; }).slice(0, want);
+        var got = chosen.concat(ipPickDistinct(list.filter(function(x){ return !x.mine; }), want - chosen.length));
         got.forEach(function(it){
           rows.push({ area:area.title, akey:area.key, type:kind, match:ipMatchLabel(it.date, it.opp), clock:it.clock, mine:!!it.mine, tags:it.tags || '', note:it.label + (it.mine ? ' (picked)' : ' — ' + (IP_TALK[it.key] || '')) });
         });
@@ -1837,7 +1859,7 @@
   function openIapPrep(){ IP_TAB = 'hudl'; ipRender(); }
 
   function ipRender(){
-    var tabs = [['hudl', 'Hudl clips'], ['clips', 'My clips'], ['ifa', 'IFA pages'], ['xmas', 'Xmas cards'], ['brief', 'IAP briefing']];
+    var tabs = [['hudl', 'Hudl clips'], ['pick', 'Pick 12'], ['clips', 'My clips'], ['ifa', 'IFA pages'], ['xmas', 'Xmas cards'], ['brief', 'IAP briefing']];
     openModal(
       '<div class="modal-handle"></div>' +
       '<div class="modal-header"><h2>IAP &amp; Xmas Prep</h2><button class="modal-close" id="close-modal">×</button></div>' +
@@ -1856,6 +1878,7 @@
   }
 
   function ipWireInputs(){
+    ipWirePick();
     document.querySelectorAll('[data-clip-copy]').forEach(function(b){
       b.addEventListener('click', function(){
         var t = b.getAttribute('data-clip-copy');
@@ -1911,11 +1934,187 @@
   }
 
   function ipTabHtml(){
+    if(IP_TAB === 'pick') return ipPickHtml();
     if(IP_TAB === 'clips') return ipClipsListHtml();
     if(IP_TAB === 'ifa') return ipIfaPagesHtml();
     if(IP_TAB === 'xmas') return ipXmasHtml();
     if(IP_TAB === 'brief') return ipBriefHtml();
     return ipHudlHtml();
+  }
+
+
+  // ---------- v99: Pick 12 (clip selection workspace) ----------
+  var PK_OPEN = { ifa1:true, ifa2:false, ifa3:false, goal:false };
+  var PK_UNLINKED = false;
+  var PK_MSG = '';
+  var PK_THEME = { ifa1:'IFA 1 Communication', ifa2:'IFA 2 Distribution', ifa3:'IFA 3 Crosses', goal:'Dominate the Goal' };
+  var PK_OCT_BTN = { set:'Stance Height', alive:'Alive Earlier', cross:'Cross Patience', mind:'Resilience' };
+  var PK_GOAL_KEYS = IP_GOAL_OK.concat(IP_GOAL_BAD, ['goal', 'sethigh', 'alive', 'setlow', 'readcross', 'rushed']);
+  function pkIsLong(e){ var d = e.details || (e.detail ? String(e.detail).split(' · ') : []); return d.indexOf('Long range') >= 0; }
+  function pkShotLike(e){ return e.key === 'save' || e.key === 'bigsave' || e.key === 'goal' || pkIsLong(e); }
+  function pkInBucket(key, e){
+    if(key !== 'goal') return evLinked(e, key);
+    return (Array.isArray(e.oct) && e.oct.length > 0) || PK_GOAL_KEYS.indexOf(e.key) >= 0 || pkIsLong(e);
+  }
+  function pkRows(){
+    var rows = [];
+    ipTracks().forEach(function(m){
+      var off = m.t.videoOffsetSec || 0;
+      var sess = m.t.sessionId ? state.schedule.find(function(x){ return x.id === m.t.sessionId; }) : null;
+      (m.t.events || []).forEach(function(e, i){
+        rows.push({ tid:String(m.t.id), i:i, e:e, date:m.date, opp:m.opp, sec:off + (e.t || 0), clock:fmtClock(off + (e.t || 0)) + trkStar(m.t), link:(sess && sess.hudlLink) || '' });
+      });
+    });
+    rows.sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.sec - b.sec); });
+    return rows;
+  }
+  function pkFindEv(ref){
+    var pr = ref.split('|'), t = (state.matchTracks || []).find(function(x){ return String(x.id) === pr[0]; });
+    return t ? { t:t, e:t.events[parseInt(pr[1], 10)] } : null;
+  }
+  function pkStars(){
+    var out = [];
+    ipTracks().forEach(function(m){
+      var off = m.t.videoOffsetSec || 0;
+      (m.t.markers || []).forEach(function(mk, i){
+        if(mk.clip && mk.area && mk.type) out.push({ tid:String(m.t.id), mi:i, area:mk.area, type:mk.type === 'S' ? 'S' : 'L', date:m.date, opp:m.opp, clock:fmtClock(off + (mk.t || 0)) + trkStar(m.t) });
+      });
+    });
+    return out;
+  }
+  // everything currently chosen, in theme order (Success first)
+  function pkSelected(){
+    var all = [];
+    pkRows().forEach(function(r){ if(r.e.iapPick){ var a = ipPickArea(r.e); if(a) all.push({ area:a, type:r.e.iapPick, row:r }); } });
+    pkStars().forEach(function(s){ all.push({ area:s.area, type:s.type, star:s }); });
+    var out = [];
+    IP_AREAS.forEach(function(a){
+      ['S', 'L'].forEach(function(ty){ all.filter(function(x){ return x.area === a.key && x.type === ty; }).forEach(function(x){ out.push(x); }); });
+    });
+    return out;
+  }
+  function pkCount(sel, area, type){ return sel.filter(function(x){ return x.area === area && x.type === type; }).length; }
+  function pkComment(r){
+    var e = r.e, bits = [e.label];
+    var d = e.details || (e.detail ? String(e.detail).split(' · ') : []);
+    if(d.length) bits.push(d.join(', '));
+    var tg = momentTagLine(e); if(tg) bits.push(tg);
+    if(e.note) bits.push(e.note);
+    return ipSafe(bits.filter(Boolean).join(' - '));
+  }
+  function pkType(e){ return (evBad(e) || momScore(e) <= -1) ? 'Learning' : 'Went Well'; }
+  function pkExportText(sel){
+    var lines = ['Playlist: Lily Norbury + IAP1', 'Clip # | Theme | Match | MM:SS | Type | Comment for Hudl'];
+    var links = {};
+    sel.forEach(function(x, n){
+      var m, clock, cm;
+      if(x.row){ m = (x.row.opp ? 'vs ' + x.row.opp + ' ' : '') + (x.row.date ? fmtDate(x.row.date) : ''); clock = x.row.clock; cm = pkComment(x.row); if(x.row.link) links[m] = x.row.link; }
+      else { m = (x.star.opp ? 'vs ' + x.star.opp + ' ' : '') + (x.star.date ? fmtDate(x.star.date) : ''); clock = x.star.clock; cm = 'Star clip'; }
+      lines.push((n + 1) + ' | ' + PK_THEME[x.area] + ' | ' + m + ' | ' + String(clock).replace(' *', '') + ' | ' + (x.type === 'S' ? 'Success' : 'Learning') + ' | ' + cm);
+    });
+    var lk = Object.keys(links); if(lk.length){ lines.push('', 'Hudl match links:'); lk.forEach(function(k){ lines.push(k + ': ' + links[k]); }); }
+    return lines.join('\n');
+  }
+  function pkRowHtml(r, key, sel){
+    var e = r.e, ref = r.tid + '|' + r.i, pa = e.iapPick ? ipPickArea(e) : '';
+    var here = pa === key, other = pa && pa !== key;
+    var ty = pkType(e), d = e.details || (e.detail ? String(e.detail).split(' · ') : []);
+    var note = ipSafe(e.note || '');
+    var tg = momentTagLine(e);
+    var oct = Array.isArray(e.oct) ? e.oct : [];
+    var no = (key === 'goal' && pkShotLike(e) && !oct.length) ? ' <span class="card-meta">· not yet tied to a 2 Oct target</span>' : '';
+    return '<div class="card ip-clip ' + (ty === 'Learning' ? 'learn' : '') + (here ? ' pk-picked' : '') + '">' +
+      '<div class="ip-clip-top"><span class="ip-chip">' + ty + '</span><span class="ip-clock">▶ ' + escapeHtml(r.clock) + '</span></div>' +
+      '<div class="ip-clip-match">' + escapeHtml(ipMatchLabel(r.date, r.opp)) + '</div>' +
+      '<div class="ip-clip-note">' + escapeHtml(e.label) + (d.length ? ' · ' + escapeHtml(d.join(', ')) : '') + (note ? ' · ' + escapeHtml(note) : '') + no + '</div>' +
+      (tg ? '<div class="card-meta" style="margin-top:4px;">' + escapeHtml(tg) + '</div>' : '') +
+      '<div class="trk-detail" style="margin-top:6px;">' + OCT_TARGETS.map(function(o){ return '<button type="button" class="trk-chip' + (oct.indexOf(o.key) >= 0 ? ' on' : '') + '" data-pk-oct="' + o.key + '" data-ref="' + ref + '">' + PK_OCT_BTN[o.key] + '</button>'; }).join('') + '</div>' +
+      '<div class="pk-btns">' +
+        (here ? '<span class="hint" style="flex:2;margin:0;align-self:center;">Picked as ' + (e.iapPick === 'S' ? 'Success' : 'Learning') + ' for ' + PK_THEME[key] + '</span><button type="button" class="btn btn-ghost" data-pk-clear="' + ref + '">Remove pick</button>' :
+          '<button type="button" class="btn btn-ghost" data-pk-pick="S" data-ref="' + ref + '" data-key="' + key + '">⭐ Pick as Success</button><button type="button" class="btn btn-ghost" data-pk-pick="L" data-ref="' + ref + '" data-key="' + key + '">📘 Pick as Learning</button>') +
+        '</div>' +
+      (other ? '<div class="hint" style="margin:4px 0 0;">Already picked for ' + PK_THEME[pa] + '. Picking here moves it.</div>' : '') +
+      '<div class="pk-btns" style="margin-top:6px;">' + (r.link ? '<a class="btn btn-ghost" style="text-align:center;" href="' + escapeHtml(r.link) + '" target="_blank" rel="noopener">Open in Hudl</a>' : '') +
+        '<button type="button" class="btn btn-ghost" data-clip-copy="' + escapeHtml(r.clock.replace(' *', '')) + '">Copy time</button></div></div>';
+  }
+  function ipPickHtml(){
+    var rows = pkRows(), sel = pkSelected(), stars = pkStars(), total = sel.length;
+    var html = '<div class="pk-tally"><div class="section-label" style="margin:0 0 4px;">Shortlist for Kiera</div>';
+    IP_AREAS.forEach(function(a){
+      var s = pkCount(sel, a.key, 'S'), l = pkCount(sel, a.key, 'L');
+      html += '<div class="pk-row' + (s >= 2 && l >= 1 ? ' full' : '') + '"><span>' + escapeHtml(PK_THEME[a.key] === 'Dominate the Goal' ? '2 Oct / Goal' : PK_THEME[a.key].split(' ').slice(0, 2).join(' ')) + '</span><span><b>' + s + ' / 2</b> Success · <b>' + l + ' / 1</b> Learning</span></div>';
+    });
+    html += '<div class="pk-row" style="margin-top:4px;"><span><b>Total</b></span><span><b>' + total + ' / 12</b> selected</span></div><div class="pk-bar"><i style="width:' + Math.min(100, total / 12 * 100) + '%"></i></div>' + (PK_MSG ? '<div class="pk-msg">' + escapeHtml(PK_MSG) + '</div>' : '') + '</div>';
+    if(!rows.length) return html + '<div class="hint">No tracked moments yet. Record a game in the Tracker first.</div>';
+    html += '<div class="hint">Every moment from the ' + ipTracks().length + ' games, newest game first, sorted into the four themes. A moment can sit in more than one theme, but a pick belongs to one. Tap the Oct 2 chips to tie a moment to a target. Picks also show in the Hudl clips tab and the briefing.</div>';
+    IP_AREAS.forEach(function(a){
+      var key = a.key, list = rows.filter(function(r){ return pkInBucket(key, r.e); });
+      var unl = key === 'goal' ? rows.filter(function(r){ return pkShotLike(r.e) && !(Array.isArray(r.e.oct) && r.e.oct.length); }) : [];
+      var show = (key === 'goal' && PK_UNLINKED) ? unl : list;
+      var title = key === 'goal' ? 'Bucket 4 · 2 Oct review / Dominate the Goal' : 'Bucket ' + a.key.replace('ifa', '') + ' · ' + a.title;
+      html += '<details class="pk-bucket" data-pk-b="' + key + '"' + (PK_OPEN[key] ? ' open' : '') + '><summary>' + escapeHtml(title) + ' <span class="card-meta">(' + list.length + ' moments, ' + pkCount(sel, key, 'S') + 'S ' + pkCount(sel, key, 'L') + 'L picked)</span></summary>';
+      var cr = IP_CRITERIA[key]; if(cr) html += '<div class="hint" style="margin:0 0 4px;"><b>Success:</b> ' + escapeHtml(cr.ok) + '<br><b>Learning:</b> ' + escapeHtml(cr.bad) + '</div>';
+      if(key === 'goal') html += '<div class="hint" style="margin:0 0 6px;">Pulls in moments tagged to a 2 Oct target, saves, long-range shots, goals conceded and anticipation moments. Targets: stance height on long-range strikes, alive earlier, crossing patience, resilience and shot-stopping first.</div><button type="button" class="trk-chip' + (PK_UNLINKED ? ' on' : '') + '" id="pk-unl">Show all unlinked saves and long-range strikes (' + unl.length + ')</button>';
+      stars.filter(function(s){ return s.area === key; }).forEach(function(s){
+        html += '<div class="card ip-clip pk-picked"><div class="ip-clip-top"><span class="ip-chip">⭐ Star clip · ' + (s.type === 'S' ? 'Success' : 'Learning') + '</span><span class="ip-clock">▶ ' + escapeHtml(s.clock) + '</span></div><div class="ip-clip-match">' + escapeHtml(ipMatchLabel(s.date, s.opp)) + '</div><div class="pk-btns"><button type="button" class="btn btn-ghost" data-pk-star="' + s.tid + '|' + s.mi + '">Remove from playlist</button></div></div>';
+      });
+      html += show.length ? show.map(function(r){ return pkRowHtml(r, key, sel); }).join('') : '<div class="hint" style="margin:8px 0;">' + (key === 'goal' && PK_UNLINKED ? 'Nothing left to link: every save and long-range strike is tied to a target.' : 'No moments linked to this theme yet. Tag moments to the IFA in the match review.') + '</div>';
+      html += '<div style="height:10px;"></div></details>';
+    });
+    html += '<div class="section-label">Hudl list (' + total + ' of 12)</div><div class="hint" style="margin-bottom:6px;">' + (total >= 12 ? 'All 12 chosen. Copy this, open Hudl alongside and build the playlist.' : 'Choose ' + (12 - total) + ' more. You can copy the list so far.') + '</div>' +
+      '<textarea class="pk-export" id="pk-export" readonly>' + escapeHtml(pkExportText(sel)) + '</textarea>' +
+      '<button type="button" class="btn btn-primary" id="pk-copy" style="margin-top:8px;">Copy Hudl list</button>' +
+      '<div class="hint" style="margin-top:8px;">' + escapeHtml(IP_HUDL_RULES) + '</div>';
+    return html;
+  }
+  function pkRefresh(){
+    var body = document.getElementById('ip-body'); if(!body) return;
+    var y = modalContent.scrollTop;
+    body.innerHTML = ipTabHtml();
+    ipWireInputs();
+    modalContent.scrollTop = y;
+  }
+  function ipWirePick(){
+    var body = document.getElementById('ip-body'); if(!body || IP_TAB !== 'pick') return;
+    body.querySelectorAll('details[data-pk-b]').forEach(function(d){ d.addEventListener('toggle', function(){ PK_OPEN[d.getAttribute('data-pk-b')] = d.open; }); });
+    var u = document.getElementById('pk-unl'); if(u) u.addEventListener('click', function(ev){ ev.preventDefault(); PK_UNLINKED = !PK_UNLINKED; PK_OPEN.goal = true; PK_MSG = ''; pkRefresh(); });
+    body.querySelectorAll('[data-pk-oct]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var f = pkFindEv(b.getAttribute('data-ref')); if(!f || !f.e) return;
+        var k = b.getAttribute('data-pk-oct'), arr = Array.isArray(f.e.oct) ? f.e.oct.slice() : [], at = arr.indexOf(k);
+        if(at >= 0) arr.splice(at, 1); else arr.push(k);
+        if(arr.length) f.e.oct = arr; else delete f.e.oct;
+        PK_MSG = ''; saveData(); pkRefresh();
+      });
+    });
+    body.querySelectorAll('[data-pk-pick]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var f = pkFindEv(b.getAttribute('data-ref')); if(!f || !f.e) return;
+        var key = b.getAttribute('data-key'), ty = b.getAttribute('data-pk-pick'), sel = pkSelected().filter(function(x){ return !(x.row && x.row.e === f.e); });
+        var cap = ty === 'S' ? 2 : 1;
+        if(pkCount(sel, key, ty) >= cap){ PK_MSG = PK_THEME[key] + ' already has ' + cap + ' ' + (ty === 'S' ? 'Success' : 'Learning') + ' clip' + (cap > 1 ? 's' : '') + '. Remove one first.'; pkRefresh(); return; }
+        f.e.iapPick = ty; f.e.clipArea = key; PK_MSG = ''; saveData(); pkRefresh();
+      });
+    });
+    body.querySelectorAll('[data-pk-clear]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var f = pkFindEv(b.getAttribute('data-pk-clear')); if(!f || !f.e) return;
+        delete f.e.iapPick; delete f.e.clipArea; PK_MSG = ''; saveData(); pkRefresh();
+      });
+    });
+    body.querySelectorAll('[data-pk-star]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var pr = b.getAttribute('data-pk-star').split('|'), t = (state.matchTracks || []).find(function(x){ return String(x.id) === pr[0]; }), mk = t && t.markers[parseInt(pr[1], 10)];
+        if(!mk) return; delete mk.area; delete mk.type; PK_MSG = ''; saveData(); pkRefresh();
+      });
+    });
+    var c = document.getElementById('pk-copy');
+    if(c) c.addEventListener('click', function(){
+      var txt = document.getElementById('pk-export').value;
+      function done(){ c.textContent = 'Copied'; }
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, function(){ document.getElementById('pk-export').select(); done(); }); }
+      else { document.getElementById('pk-export').select(); try{ document.execCommand('copy'); }catch(x){} done(); }
+    });
   }
 
   // ---------- My clips (v68): every clip in one place with Hudl time and links ----------
