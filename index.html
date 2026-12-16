@@ -739,7 +739,7 @@
     <div class="section-label">Journal</div>
     <div class="hint" style="margin-bottom:8px;">Results by block. Each block holds everything in its dates: matches, training notes, weekly reviews, the 3 IFAs and the attributes shown. Built automatically. Nothing to fill in.</div>
     <div id="journal-list"></div>
-    <button class="btn btn-primary" id="weekly-summary-btn" style="margin-top:14px;">Weekly Summary (PDF)</button>
+    <details class="cfg-sec" style="margin-top:14px;"><summary>Archive: Weekly Summary PDF (built from Lily's own entries, not used)</summary><button class="btn btn-primary" id="weekly-summary-btn" style="margin-top:8px;">Weekly Summary (PDF)</button></details>
     <button class="btn btn-ghost" id="backup-btn" style="margin-top:10px;">Backup / Restore Records</button>
   </div>
 
@@ -789,13 +789,14 @@
   <!-- STANDARDS VIEW -->
   <div class="gk-view hidden" id="view-standards">
     <button class="btn btn-primary" id="open-evidence-btn" style="margin-bottom:8px;">Evidence: training and matches</button>
-    <button class="btn btn-primary" id="open-iap-prep-btn" style="margin-bottom:12px;background:#034694;">IAP &amp; Xmas Review Prep</button>
+    <button class="btn btn-primary" id="open-iap-prep-btn" style="margin-bottom:12px;background:#034694;">Season Review Prep (to 23 Feb)</button>
     <div id="idp-wrap"></div>
     <div id="england-wrap"></div>
-    <div class="section-label">My Goals</div>
+    <details class="cfg-sec" style="margin:12px 0;"><summary>Archive: Lily's goals (not used, data kept)</summary>
     <div id="goals-list"></div>
     <button class="btn btn-ghost" id="add-goal-btn" style="margin-bottom:6px;">+ Add Goal</button>
     <button class="btn btn-ghost" id="import-goals-btn" style="margin-bottom:6px;">Import Goals from Notes</button>
+    </details>
     <div id="standards-list"></div>
   </div>
 
@@ -843,8 +844,10 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
   }
 
-  var APP_VERSION = 'v99';
+  var APP_VERSION = 'v101';
   var CHANGELOG = [
+    { version:'v101', notes:'15 Dec 2026 IAP review recorded and the second half set up. The review outcome is saved beside the 2 Oct feedback (the 2 Oct notes are kept as H1 history). The three IFAs have H2 wording from Block 3 (Jan to May 2027) while the original wording stays as H1. Five new 15 Dec coaching tags on each moment (Full Commitment / Bravery, Flatter Driven Ball, Proactive Cross Scan, Error Reset & Composure, 90-Min Consistency with held or dipped), shown first for games from Block 3 and tied into Pick 12, Where we are and the Season cards. Card 3 is filled with the three agreed goals. Block 3 starts on 4 Jan 2027 (change it in the Journal tab); Blocks 4 and 5 appear when you add their dates.' },
+    { version:'v100', notes:'Reset for the end-of-season review from 23 Feb 2027. IAP & Xmas Prep is now Season Review Prep, and opens on a new Where we are tab: days to go, games recorded and how many moments are still unreviewed, moments tied to each 2 Oct target, weekly reviews saved, clips picked out of 12, each with the next thing to do. The 15 Dec dates are gone from the header, the Xmas cards tab is Season cards, and the Dec briefing is labelled as the Dec briefing. Lily\'s goals, her Next boxes on the IFA pages and the Weekly Summary PDF moved into closed Archive sections; nothing was deleted and the data is untouched.' },
     { version:'v99', notes:'New Pick 12 tab in IAP & Xmas Prep: every tracked moment from the games sorted into four buckets (IFA 1, IFA 2, IFA 3, 2 Oct / Dominate the Goal), newest game first, each with the video time ready to copy, what happened, Went Well or Learning, one-tap Oct 2 tags, and Pick as Success or Pick as Learning. A live tally shows 2 Success and 1 Learning per theme and the total out of 12. The bucket 4 filter shows saves, long-range shots and goals not yet tied to a 2 Oct target. When all 12 are chosen, a one-tap copy gives the Clip, Theme, Match, MM:SS, Type, Comment list to paste beside Hudl. Picks feed the Hudl clips tab and the briefing PDF, and a pick now belongs to one theme only.' },
     { version:'v98', notes:'Recording a past game: type the exact video time (mm:ss) before each moment instead of stepping minutes, and see every moment entered so far in a list (tap one to tag it) without finishing the game. Minutes played is now its own control.' },
     { version:'v97', notes:'Cloud save check. The app now checks the shared database every time it opens (and again when it comes back to the front after 6 hours) and shows a banner: green when it is saved, red when the database cannot be reached (for example it has been paused). Changes made while it was down are kept on the device and are pushed up when it returns instead of being overwritten.' },
@@ -1137,14 +1140,15 @@
   // which block a game or note falls into. Blocks 3 to 5 are left open until the dates are confirmed.
   // Chelsea publishes no fixed dates for the blocks (about six weeks each, flexible). These defaults follow the
   // six-week syllabus cycles; Martin can change the two start dates in the Journal tab (state.blockDates).
-  var BLOCK_DEFAULTS = { b1:'2026-09-07', b2:'2026-10-19' };
+  var BLOCK_DEFAULTS = { b1:'2026-09-07', b2:'2026-10-19', b3:'2027-01-04' };
   function seasonBlocks(){
     var bd = state.blockDates || {};
     return [
       { name:'Pre-season / Summer', from:IP_FROM, note:'Tour, baseline and setup' },
       { name:'Block 1', from:bd.b1 || BLOCK_DEFAULTS.b1, note:'Early season, building connections' },
-      { name:'Block 2', from:bd.b2 || BLOCK_DEFAULTS.b2, note:'Current block, to the 14 Dec Hudl deadline and 15 Dec IAP review' }
-    ];
+      { name:'Block 2', from:bd.b2 || BLOCK_DEFAULTS.b2, note:'Ended with the 15 Dec IAP review' },
+      { name:'Block 3', from:bd.b3 || BLOCK_DEFAULTS.b3, note:'Start of H2: maximise abilities, 90-minute consistency, the bravery principle' }
+    ].concat(bd.b4 ? [{ name:'Block 4', from:bd.b4, note:'H2' }] : [], bd.b5 ? [{ name:'Block 5', from:bd.b5, note:'H2' }] : []);
   }
 
   function getIdpState(){
@@ -1462,6 +1466,16 @@
     state.iapPrep = state.iapPrep || {};
     if(!Array.isArray(state.iapPrep.targets)) state.iapPrep.targets = [{target:'',adjust:''},{target:'',adjust:''},{target:'',adjust:''}];
     while(state.iapPrep.targets.length < 3) state.iapPrep.targets.push({target:'',adjust:''});
+    if(!state.iapPrep.dec15Seeded){
+      var tg = state.iapPrep.targets, seed3 = [
+        { target:'Practise dealing with crosses more frequently in training, and commit fully without fear of mistakes.', adjust:'IFA 3: scan earlier, start higher to cut out crosses first, and commit with full conviction.' },
+        { target:'Match focus: keep my level for 90 minutes in U15 games and copy the Brighton composure after an error.', adjust:'Tracked with the 90-Min Consistency and Error Reset & Composure tags.' },
+        { target:'Pathway: U16 match opportunities across H2 (under review by the coaching staff and Kiera).', adjust:'Show consistent 90-minute U15 performances.' }
+      ];
+      seed3.forEach(function(sd, i){ if(!tg[i].target && !tg[i].adjust){ tg[i].target = sd.target; tg[i].adjust = sd.adjust; } });
+      state.iapPrep.dec15Seeded = true;
+      ipSaveSoon();
+    }
     return state.iapPrep;
   }
   function ipSaveSoon(){ clearTimeout(ipSaveTimer); ipSaveTimer = setTimeout(function(){ saveData(); }, 800); }
@@ -1779,6 +1793,74 @@
     return out;
   }
   // Coach feedback (from player reviews). Seeded once from the review with Seb and Kiera.
+
+  // ---------- v101: 15 Dec 2026 IAP review and the second half (Block 3 on) ----------
+  var H2_DEFAULT = '2027-01-04';
+  function h2From(){ return (state.blockDates || {}).b3 || H2_DEFAULT; }
+  var IDP_IFAS_H2 = [
+    { key:'ifa1', title:'IFA 1 — On-Pitch Leadership & Proactive Communication', tag:'H2 · from Block 3',
+      what:'Build on the team bonds by proactively organising the back line and directing team-mates before danger occurs: influence and prevent.',
+      how:'Organise and direct early, before the ball arrives, in training and matches.', who:'Unchanged from H1' },
+    { key:'ifa2', title:'IFA 2 — Purposeful, Driven Distribution', tag:'H2 · from Block 3',
+      what:'Distance is no longer the focus. Move from loopy clearances to flatter, driven balls over, into and in behind, using the left foot to hit wing runs, and consistently find the free player or the free full-back.',
+      how:'Flatter, driven balls with a purpose; look for the free player first.', who:'Unchanged from H1' },
+    { key:'ifa3', title:'IFA 3 — Proactive Crosses & Full Commitment', tag:'H2 · from Block 3',
+      what:'Scan earlier (for example the back stick), take higher starting positions to cut out crosses first, and commit with full conviction.',
+      how:'Practise dealing with crosses more frequently in training.', who:'Unchanged from H1' }
+  ];
+  var DEC15_TARGETS = [
+    { key:'commit',  title:'Full Commitment / Bravery',   hint:'Committed fully to claim, tip, pass or scramble, no half-committing' },
+    { key:'driven',  title:'Flatter Driven Ball',         hint:'Purposeful driven distribution, finding the free player, not a loopy clearance' },
+    { key:'scan',    title:'Proactive Cross Scan',        hint:'Early scan and a higher starting position to cut out the cross' },
+    { key:'reset',   title:'Error Reset & Composure',     hint:'Immediate mental reset after a mistake or goal (the Brighton benchmark)' },
+    { key:'consist', title:'90-Min Consistency',          hint:'Level held across the whole match, or dipped' }
+  ];
+  var H2_MAP = { commit:['ifa3', 'goal'], driven:['ifa2'], scan:['ifa3'], reset:['goal'], consist:[] };
+  function tgTargetsHtml(ev, track){
+    var sess = track && track.sessionId ? state.schedule.find(function(x){ return x.id === track.sessionId; }) : null;
+    var d = (sess && sess.date) || (track && track.date) || '';
+    var isH2 = d && d >= h2From();
+    var h2 = Array.isArray(ev.h2) ? ev.h2 : [], oc = Array.isArray(ev.oct) ? ev.oct : [];
+    var h2Html = '<div class="section-label" style="margin-top:14px;">15 Dec coaching targets <span class="card-meta" style="text-transform:none;">· tap any this moment shows' + (isH2 ? '' : ' (for games from Block 3)') + '</span></div>' +
+      '<div class="trk-detail">' + DEC15_TARGETS.map(function(o){ return '<button type="button" class="trk-chip' + (h2.indexOf(o.key) >= 0 ? ' on' : '') + '" data-h2="' + o.key + '" title="' + escapeHtml(o.hint) + '">' + escapeHtml(o.title) + '</button>'; }).join('') + '</div>' +
+      (h2.indexOf('consist') >= 0 ? '<div class="trk-detail"><span class="hint" style="margin:0;">In this moment the level:</span><button type="button" class="trk-chip' + (ev.h2lvl === 'held' ? ' on' : '') + '" data-h2lvl="held">Held</button><button type="button" class="trk-chip' + (ev.h2lvl === 'dip' ? ' on' : '') + '" data-h2lvl="dip">Dipped</button></div>' : '');
+    var octHtml = '<div class="section-label" style="margin-top:14px;">Oct 2 staff feedback <span class="card-meta" style="text-transform:none;">· H1 targets, optional, tap any this moment shows</span></div>' +
+      '<div class="trk-detail">' + OCT_TARGETS.map(function(o){ return '<button type="button" class="trk-chip' + (oc.indexOf(o.key) >= 0 ? ' on' : '') + '" data-oct="' + o.key + '">' + escapeHtml(o.title) + '</button>'; }).join('') + '</div>';
+    if(isH2) return h2Html + '<details class="cfg-sec" style="margin-top:10px;"' + (oc.length ? ' open' : '') + '><summary>Oct 2 targets (H1)</summary>' + octHtml + '</details>';
+    return octHtml + (h2.length ? h2Html : '<details class="cfg-sec" style="margin-top:10px;"><summary>15 Dec coaching targets (from Block 3)</summary>' + h2Html + '</details>');
+  }
+  function ipH2Stats(){
+    var out = DEC15_TARGETS.map(function(t){ return { key:t.key, title:t.title, count:0, games:0, held:0, dip:0, best:null }; });
+    ipTracks().forEach(function(m){
+      var seen = {};
+      (m.t.events || []).forEach(function(e){
+        (Array.isArray(e.h2) ? e.h2 : []).forEach(function(k){
+          var o = out.find(function(x){ return x.key === k; }); if(!o) return;
+          o.count++; seen[k] = 1;
+          if(k === 'consist'){ if(e.h2lvl === 'held') o.held++; if(e.h2lvl === 'dip') o.dip++; }
+          var ref = momRef(m, e);
+          if(!o.best || ref.score > o.best.score || (ref.score === o.best.score && ref.date > o.best.date)) o.best = ref;
+        });
+      });
+      Object.keys(seen).forEach(function(k){ out.find(function(x){ return x.key === k; }).games++; });
+    });
+    return out;
+  }
+  function ipH2RowsHtml(){
+    return ipH2Stats().map(function(t){
+      return '<div class="ip-moment"><b>' + escapeHtml(t.title) + '</b> · ' + t.count + ' moment' + (t.count === 1 ? '' : 's') + (t.games ? ' in ' + t.games + ' game' + (t.games === 1 ? '' : 's') : '') + (t.key === 'consist' && t.count ? ' · held ' + t.held + ', dipped ' + t.dip : '') +
+        (t.best ? '<div class="card-meta">Best example: ' + momLine(t.best) + ' · ' + escapeHtml(t.best.label) + '</div>' : '') + '</div>';
+    }).join('');
+  }
+  function ipDec15Html(){
+    var f = ipFeedback().filter(function(x){ return x.date === '2026-12-15'; });
+    if(!f.length) return '';
+    var lab = { praised:'H1 assessment', workOn:'H2 focus', pathway:'Pathway goal' };
+    return '<div class="card ip-card"><div class="ip-card-t">15 Dec 2026 IAP review (Seb, Josh and Kiera)</div>' +
+      f.map(function(x){ return '<div class="ip-moment"><b>' + (lab[x.type] || 'Note') + ':</b> ' + escapeHtml(x.text) + (x.detail ? '<div class="card-meta">' + escapeHtml(x.detail) + '</div>' : '') + '</div>'; }).join('') +
+      '<div class="hint" style="margin-top:8px;">Saved beside the 2 Oct 2026 feedback, which stays as H1 history.</div></div>';
+  }
+
   function ipFeedback(){
     var src = 'IFA / IDP review meeting, 2 Oct 2026 (Seb, Josh and Kiera, with Lily and parents)';
     var d = '2026-10-02';
@@ -1791,6 +1873,13 @@
       { id:'cr5', source:src, date:d, type:'workOn',  text:'Delay commitment on crosses and read the flight', detail:'Read the flight of the ball rather than automatically rushing forward.' },
       { id:'cr6', source:src, date:d, type:'workOn',  text:'Keep shot-stopping first and stay confident after a goal', detail:'Keep in-possession duties secondary to core shot-stopping, and keep confidence and resilience after conceded goals.' }
     ];
+    var src15 = 'IAP review, 15 Dec 2026 (Seb, Josh and Kiera, with Lily and parents)';
+    seed.push(
+      { id:'d15-1', source:src15, date:'2026-12-15', type:'praised', text:'Settled in well: technically and athletically gifted, with strong GK union and squad bonds', detail:'Overall H1 assessment.' },
+      { id:'d15-2', source:src15, date:'2026-12-15', type:'workOn', text:'Maximise her abilities and be consistent for 90 minutes', detail:'Avoid a strong start followed by a dip.' },
+      { id:'d15-3', source:src15, date:'2026-12-15', type:'workOn', text:'The bravery principle: full commitment, trust technique, never fear mistakes', detail:'The coaches would rather see her commit fully to claim, tip or pass and get it wrong than half-commit. Take physical risks on loose balls and scrambles rather than staying static on the goal line.' },
+      { id:'d15-4', source:src15, date:'2026-12-15', type:'pathway', text:'Show consistent 90-minute U15 performances to unlock U16 match opportunities in H2', detail:'Staff and Kiera are reviewing the H2 options.' }
+    );
     if(!Array.isArray(state.coachFeedback)){
       state.coachFeedback = seed.slice();
     } else {
@@ -1856,14 +1945,14 @@
   ];
 
 
-  function openIapPrep(){ IP_TAB = 'hudl'; ipRender(); }
+  function openIapPrep(){ IP_TAB = 'status'; ipRender(); }
 
   function ipRender(){
-    var tabs = [['hudl', 'Hudl clips'], ['pick', 'Pick 12'], ['clips', 'My clips'], ['ifa', 'IFA pages'], ['xmas', 'Xmas cards'], ['brief', 'IAP briefing']];
+    var tabs = [['status', 'Where we are'], ['hudl', 'Hudl clips'], ['pick', 'Pick 12'], ['clips', 'My clips'], ['ifa', 'IFA pages'], ['xmas', 'Season cards'], ['brief', 'Dec IAP briefing']];
     openModal(
       '<div class="modal-handle"></div>' +
-      '<div class="modal-header"><h2>IAP &amp; Xmas Prep</h2><button class="modal-close" id="close-modal">×</button></div>' +
-      '<div class="ip-head"><div class="ip-head-t">Lily Norbury · U15 Block 2</div><div class="ip-head-s">IAP review Tue 15 Dec 2026 · 18:50–19:10 · Hudl playlist due 14 Dec</div>' +
+      '<div class="modal-header"><h2>Season Review Prep</h2><button class="modal-close" id="close-modal">×</button></div>' +
+      '<div class="ip-head"><div class="ip-head-t">Lily Norbury · U15 · End-of-season review from 23 Feb 2027</div><div class="ip-head-s">Season to date from July. The Dec Hudl clips and IAP briefing are kept here too.</div>' +
         '<div class="hint" style="margin:6px 0 0;">Sources. From Chelsea: Lily\'s IDP/IAP (the three IFAs and the dates) and the GK Induction deck (Standards, BLUE, syllabus). From Lily and Martin: everything recorded in this app (events, review tags, notes, ratings).</div></div>' +
       '<div class="ip-tabs">' + tabs.map(function(t){ return '<button type="button" class="ip-tab' + (IP_TAB === t[0] ? ' on' : '') + '" data-ip-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="ip-body">' + ipTabHtml() + '</div>' +
@@ -1934,6 +2023,7 @@
   }
 
   function ipTabHtml(){
+    if(IP_TAB === 'status') return ipStatusHtml();
     if(IP_TAB === 'pick') return ipPickHtml();
     if(IP_TAB === 'clips') return ipClipsListHtml();
     if(IP_TAB === 'ifa') return ipIfaPagesHtml();
@@ -1942,6 +2032,50 @@
     return ipHudlHtml();
   }
 
+
+
+  // ---------- v100: Where we are (season review status) ----------
+  function ipStatusHtml(){
+    var tracks = ipTracks(), days = Math.ceil((new Date('2027-02-23T00:00:00') - new Date(todayIso() + 'T00:00:00')) / 86400000);
+    var unrev = [], totalEv = 0, unrevN = 0;
+    tracks.forEach(function(m){
+      var n = (m.t.events || []).filter(function(e){ return !momentTagged(e); }).length;
+      totalEv += (m.t.events || []).length; unrevN += n;
+      if(n) unrev.push({ m:m, n:n });
+    });
+    var oct = ipOctStats(), octTotal = oct.reduce(function(a, o){ return a + o.count; }, 0);
+    var shotsUntied = 0;
+    tracks.forEach(function(m){ (m.t.events || []).forEach(function(e){ if(pkShotLike(e) && !(Array.isArray(e.oct) && e.oct.length)) shotsUntied++; }); });
+    var wr = (state.weeklyReviews || []).slice().sort(function(a, b){ return a.weekStart < b.weekStart ? -1 : 1; });
+    var picked = pkSelected().length;
+    var locked = tracks.filter(function(m){ return m.t.scoreLock; }).length;
+    function row(ok, title, detail, next){
+      return '<div class="card" style="margin-top:8px;border-left:4px solid ' + (ok ? 'var(--lime)' : 'var(--amber)') + ';"><div class="card-title" style="font-size:14px;">' + (ok ? '✓ ' : '○ ') + escapeHtml(title) + '</div>' +
+        '<div class="eng-char">' + escapeHtml(detail) + '</div>' + (next && !ok ? '<div class="hint" style="margin:4px 0 0;"><b>Next:</b> ' + escapeHtml(next) + '</div>' : '') + '</div>';
+    }
+    var h = ipDec15Html() + '<div class="card ip-card"><div class="ip-card-t">' + (days > 0 ? days + ' days to the end-of-season review (from 23 Feb 2027)' : 'End-of-season review week') + '</div>' +
+      '<div class="journal-detail-row"><div class="k">Games recorded</div><div class="v">' + tracks.length + ' · ' + ipTotalMinutes() + ' minutes</div></div>' +
+      '<div class="journal-detail-row"><div class="k">Moments recorded</div><div class="v">' + totalEv + '</div></div></div>';
+    h += row(unrevN === 0 && tracks.length > 0, 'Every moment reviewed (Position, Decision, Execution, attributes)',
+      unrevN === 0 ? 'All ' + totalEv + ' moments have a review.' : unrevN + ' of ' + totalEv + ' moments have no review yet' + (unrev.length ? ': ' + unrev.map(function(u){ return (u.m.opp || 'Game') + ' ' + (u.m.date ? fmtDate(u.m.date) : '') + ' (' + u.n + ')'; }).join(', ') : '') + '.',
+      'Tracker, All games, open the game and tag its moments.');
+    h += row(octTotal > 0 && shotsUntied === 0, 'Moments tied to the 2 Oct targets',
+      octTotal + ' tagged (' + oct.map(function(o){ return PK_OCT_BTN[o.key] + ' ' + o.count; }).join(', ') + '). ' + shotsUntied + ' saves, shots or goals are not tied to a target yet.',
+      'Pick 12 tab, Bucket 4, "Show all unlinked saves and long-range strikes".');
+    var h2s = ipH2Stats(), h2Total = h2s.reduce(function(a, o){ return a + o.count; }, 0);
+    h += row(h2Total > 0, '15 Dec coaching targets tagged (use for games from Block 3, ' + fmtDate(h2From()) + ')',
+      h2Total + ' tagged (' + h2s.map(function(o){ return o.title + ' ' + o.count; }).join(', ') + ').',
+      'Tag moments in each new game with the five 15 Dec targets in the tag screen.');
+    h += row(wr.length > 0, 'Weekly reviews saved (these build the Journal)',
+      wr.length ? wr.length + ' saved, latest week of ' + fmtDate(wr[wr.length - 1].weekStart) + '.' : 'None saved yet, so the Journal has no weekly evidence.',
+      'Schedule tab, Weekly Review (from our catch-up). Paste the NotebookLM output after each Sunday catch-up.');
+    h += row(picked >= 12, 'Hudl clips picked',
+      picked + ' of 12 chosen in Pick 12.', 'Pick 12 tab. Reuse the best of these for the end-of-season pack.');
+    h += row(locked === tracks.length && tracks.length > 0, 'Games locked as verified',
+      locked + ' of ' + tracks.length + ' locked.', 'Tracker, All games, Lock each game once its moments and score are checked.');
+    h += '<div class="hint" style="margin-top:10px;">Season cards (tab) holds Card 1 numbers to date, Card 2 match evidence and Card 3 Jan to May goals. The Dec IAP briefing and Hudl clips are kept for reference.</div>';
+    return h;
+  }
 
   // ---------- v99: Pick 12 (clip selection workspace) ----------
   var PK_OPEN = { ifa1:true, ifa2:false, ifa3:false, goal:false };
@@ -1953,6 +2087,7 @@
   function pkIsLong(e){ var d = e.details || (e.detail ? String(e.detail).split(' · ') : []); return d.indexOf('Long range') >= 0; }
   function pkShotLike(e){ return e.key === 'save' || e.key === 'bigsave' || e.key === 'goal' || pkIsLong(e); }
   function pkInBucket(key, e){
+    if(Array.isArray(e.h2) && e.h2.some(function(k){ return (H2_MAP[k] || []).indexOf(key) >= 0; })) return true;
     if(key !== 'goal') return evLinked(e, key);
     return (Array.isArray(e.oct) && e.oct.length > 0) || PK_GOAL_KEYS.indexOf(e.key) >= 0 || pkIsLong(e);
   }
@@ -2166,16 +2301,17 @@
         var q = notes.slice(-2).reverse().map(function(r){ var t = ipSafe(r.evidence || r.wentWell || r.action || ''); return t ? '<div class="eng-char">' + escapeHtml(fmtDate(r.date)) + ': ' + escapeHtml(truncate(t, 120)) + '</div>' : ''; }).join('');
         return '<div class="card" style="margin-top:10px;"><div class="idp-ifa-title" style="font-size:14px;">' + escapeHtml(ifa.title) + '</div>' +
           '<div class="card-meta" style="margin:2px 0 6px;">' + escapeHtml(ifa.tag) + ' · source: Chelsea IDP</div>' +
-          '<div class="eng-char"><b>What:</b> ' + escapeHtml(ifa.what) + '</div><div class="eng-char"><b>How:</b> ' + escapeHtml(ifa.how) + '</div><div class="eng-char"><b>Who:</b> ' + escapeHtml(ifa.who) + '</div>' +
+          '<div class="card-meta" style="margin:6px 0 2px;">H1 · July to December 2026 (original IDP wording, kept for the evidence)</div><div class="eng-char"><b>What:</b> ' + escapeHtml(ifa.what) + '</div><div class="eng-char"><b>How:</b> ' + escapeHtml(ifa.how) + '</div><div class="eng-char"><b>Who:</b> ' + escapeHtml(ifa.who) + '</div>' +
+          (function(){ var h = IDP_IFAS_H2.find(function(x){ return x.key === ifa.key; }); return h ? '<div class="card-meta" style="margin:8px 0 2px;color:var(--lime);">H2 · from Block 3, January to May 2027 (updated at the 15 Dec review)</div><div class="eng-char"><b>' + escapeHtml(h.title.replace(/^IFA \d — /, '')) + '.</b> ' + escapeHtml(h.what) + ' ' + escapeHtml(h.how) + '</div>' : ''; })() +
           '<div class="eng-char" style="margin-top:8px;"><b>Evidence</b> (this app): ' + escapeHtml(ifaLine(ifa.key)) + '</div>' + (ifaAttrLine(ifa.key) ? '<div class="eng-char">' + escapeHtml(ifaAttrLine(ifa.key)) + '</div>' : '') +
           (mine.length ? '<div class="eng-char"><b>Chosen clips:</b> ' + mine.map(function(r){ return escapeHtml(r.type + ' ' + r.match + ' ▶ ' + r.clock); }).join('; ') + '</div>' : '<div class="eng-char" style="opacity:0.7;">No clips picked yet</div>') +
-          '<div class="field" style="margin-top:8px; margin-bottom:0;"><label>Next (Lily\'s own words)</label><textarea rows="2" data-ifa-next="' + ifa.key + '" placeholder="What I will work on next for this IFA">' + escapeHtml(state.ifaNext[ifa.key] || '') + '</textarea></div></div>';
+          '<details class="cfg-sec" style="margin-top:8px;"' + (state.ifaNext[ifa.key] ? ' open' : '') + '><summary>Archive: Lily\'s own next step (not used)</summary><div class="field" style="margin-top:8px; margin-bottom:0;"><textarea rows="2" data-ifa-next="' + ifa.key + '" placeholder="What I will work on next for this IFA">' + escapeHtml(state.ifaNext[ifa.key] || '') + '</textarea></div></details></div>';
       }).join('');
   }
 
   function ipHudlHtml(){
     var c = ipClips();
-    var woList = ipFeedbackBy('workOn'), wo = woList.map(function(f){ return ipSafe(f.text); }).join('; ');
+    var woList = ipFeedbackBy('workOn').filter(function(f){ return f.date !== '2026-12-15'; }), wo = woList.map(function(f){ return ipSafe(f.text); }).join('; ');
     var html = '<div class="hint" style="margin-bottom:10px;">Playlist name in Hudl: <b>Lily Norbury + IAP1</b>. Kiera asks for 12 clips: 2 successful and 1 learning example for each of 4 themes. Lily\'s written IAP and IDP have 3 IFAs (IFA 1 Communication, IFA 2 Distribution, IFA 3 Crosses); the fourth theme, Dominate the Goal, is for the playlist only.' + (wo ? ' The coaches asked her to work on (coach feedback saved in this app' + (woList[0] && woList[0].date ? ' from the ' + escapeHtml(fmtDate(woList[0].date)) + ' IFA / IDP review meeting' : '') + '): ' + escapeHtml(wo) + '. That is a good place to look for learning clips.' : '') + '</div>';
     var last = '';
     c.rows.forEach(function(r){
@@ -2224,14 +2360,15 @@
       var m = e.moments.map(function(x){ return '<div class="ip-moment">▶ ' + escapeHtml(ipMatchLabel(x.date, x.opp)) + ' — ' + escapeHtml(x.label) + '</div>'; }).join('');
       return '<div class="ip-ifa"><div class="ip-ifa-t">' + escapeHtml(e.ifa.title) + '</div>' + q + m + '</div>';
     }).join('') +
-      '<div class="ip-ifa"><div class="ip-ifa-t">Oct 2 staff feedback progress (from matches)</div>' + ipOctRowsHtml() + '</div><div class="ip-ifa"><div class="ip-ifa-t">Seb, Josh &amp; Kiera Feedback (Oct 2 Review): my notes</div>' + ipTargetEvidence().map(function(t){
+      '<div class="ip-ifa"><div class="ip-ifa-t">Oct 2 staff feedback progress (from matches, H1)</div>' + ipOctRowsHtml() + '</div><div class="ip-ifa"><div class="ip-ifa-t">15 Dec coaching targets (from matches, Block 3 on)</div>' + ipH2RowsHtml() + '</div><div class="ip-ifa"><div class="ip-ifa-t">Seb, Josh &amp; Kiera Feedback (Oct 2 Review): my notes</div>' + ipTargetEvidence().map(function(t){
         return '<div class="ip-moment"><b>' + escapeHtml(t.title) + '</b>' + (t.stat ? ' · ' + escapeHtml(t.stat) : '') + '</div>' +
           (t.quotes.length ? t.quotes.map(function(q){ return '<div class="ip-quote">“' + escapeHtml(q.text) + '”<span> ' + escapeHtml(fmtDate(q.date)) + '</span></div>'; }).join('') : '<div class="hint">No notes since 2 Oct yet.</div>');
       }).join('') + '</div>' +
       (ipFeedbackBy('praised').length ? '<div class="ip-ifa"><div class="ip-ifa-t">What the coaches praised</div><div class="ip-moment">' + escapeHtml(ipFeedbackLine('praised')) + '</div></div>' : '') +
       '</div>';
     var tg = ipPrepState().targets, sugg = ipSuggestedTargets(), goals = ipGoalNotes();
-    var card3 = '<div class="card ip-card"><div class="ip-card-t">Card 3 · My goals for January to May 2027</div><div class="hint" style="margin-bottom:8px;">Chelsea asks for adjustments to my 3 IFAs or new ones for the second half of the season.</div>' +
+    var dec15 = ipDec15Html();
+    var card3 = '<div class="card ip-card"><div class="ip-card-t">Card 3 · My goals for January to May 2027</div><div class="hint" style="margin-bottom:8px;">Agreed at the 15 Dec review. My 3 IFAs for the second half: ' + IDP_IFAS_H2.map(function(i){ return escapeHtml(i.title.replace(/^IFA \d — /, '')); }).join(' · ') + '.</div>' +
       [0, 1, 2].map(function(i){
         return '<div class="field"><label>IFA ' + (i + 1) + ' for Jan to May</label><input type="text" class="ip-target" data-i="' + i + '" value="' + escapeHtml(tg[i].target) + '" placeholder="Keep, adjust or a new focus area">' +
           '<input type="text" class="ip-adjust" data-i="' + i + '" value="' + escapeHtml(tg[i].adjust) + '" placeholder="What I will change to get there" style="margin-top:6px;"></div>';
@@ -2245,7 +2382,7 @@
       return '<div class="journal-detail-row"><div class="k">' + g + '</div><div class="v">' + attrs20.filter(function(a){ return a.group === g; }).map(function(a){ return escapeHtml(a.label) + ' ' + a.list.length; }).join(' · ') + '</div></div>';
     }).join('');
     var card2m = card2.replace(/^<div class="card ip-card"><div class="ip-card-t">[^<]*<\/div>/, '<div class="section-label" style="margin-top:12px;">My 3 IFAs and the Oct 2 feedback</div>');
-    return card1 + cardM.slice(0, -6) + attrBlock + card2m + card3;
+    return dec15 + card1 + cardM.slice(0, -6) + attrBlock + card2m + card3;
   }
 
   function ipBriefHtml(){
@@ -2735,7 +2872,9 @@
     wrap.innerHTML =
       '<div class="section-label" style="margin-top:0;">My Focus Areas</div>' +
       '<div class="hint" style="margin-bottom:10px;">The three things Chelsea want to see me improve this season. Everything I log should relate back to one of these where it can.</div>' +
-      ifaCardsHtml +
+      '<div class="section-label" style="margin-top:0;">H2 · from Block 3 (Jan to May 2027), updated at the 15 Dec review</div>' +
+      IDP_IFAS_H2.map(function(i){ return '<div class="card idp-ifa-card"><div class="idp-ifa-tag">' + escapeHtml(i.tag) + '</div><div class="idp-ifa-title">' + escapeHtml(i.title) + '</div><div class="journal-detail-row"><div class="k">What</div><div class="v">' + escapeHtml(i.what) + '</div></div><div class="journal-detail-row"><div class="k">How</div><div class="v">' + escapeHtml(i.how) + '</div></div></div>'; }).join('') +
+      '<details class="cfg-sec" style="margin:12px 0;"><summary>H1 · July to December 2026: original IDP wording, status and evidence</summary>' + ifaCardsHtml + '</details>' +
       (reviewQueueCount > 0
         ? '<div class="card" style="margin-top:4px;"><div class="card-title" style="font-size:14px;">Catch up on older entries</div>' +
           '<div class="hint" style="margin-bottom:10px;">' + reviewQueueCount + ' entr' + (reviewQueueCount===1?'y':'ies') + ' since my IDP arrived ha' + (reviewQueueCount===1?'s':'ve') + ' no Focus Area linked yet.</div>' +
@@ -4547,8 +4686,7 @@
         var hasOlder = older.some(function(d){ return R[d.k]; });
         return fresh.map(function(d){ return d.k === 'attr' ? attrRow(d) : row(d); }).join('') + (hasOlder ? '<details class="cfg-sec" style="margin-top:14px;" open><summary>Earlier tags on this moment</summary>' + older.filter(function(d){ return R[d.k]; }).map(row).join('') + '</details>' : '');
       })() +
-      '<div class="section-label" style="margin-top:14px;">Oct 2 staff feedback <span class="card-meta" style="text-transform:none;">· optional, tap any this moment shows</span></div>' +
-      '<div class="trk-detail">' + OCT_TARGETS.map(function(o){ return '<button type="button" class="trk-chip' + ((ev.oct || []).indexOf(o.key) >= 0 ? ' on' : '') + '" data-oct="' + o.key + '">' + escapeHtml(o.title) + '</button>'; }).join('') + '</div>' +
+      tgTargetsHtml(ev, track) +
       '<div class="section-label" style="margin-top:14px;">IFA tag for this moment <span class="card-meta" style="text-transform:none;">· adds it to that IFA page' + (evOptIfa(ev) ? ' (already linked to ' + escapeHtml(evOptIfa(ev).toUpperCase().replace('IFA', 'IFA ')) + ' by what it is)' : '') + '</span></div>' +
       '<div class="trk-detail">' + IDP_IFAS.map(function(i){ return '<button type="button" class="trk-chip' + ((ev.ifas || []).indexOf(i.key) >= 0 ? ' on' : '') + '" data-ifatag="' + i.key + '">' + i.key.toUpperCase().replace('IFA', 'IFA ') + '</button>'; }).join('') + '</div>' +
       (by === 'L' ? '<div class="section-label" style="margin-top:14px;">My Hudl playlist <span class="card-meta" style="text-transform:none;">· Lily\'s own pick for the Dec playlist</span></div>' +
@@ -4558,6 +4696,23 @@
       '<div class="field" style="margin-top:10px;"><label>Question or note (optional)</label><textarea id="tg-note" rows="2" placeholder="e.g. Who should take the ball here?">' + escapeHtml(ev.note || '') + '</textarea></div>' +
       '<button type="button" class="btn btn-primary" id="tg-done" style="margin-top:12px;">Done</button>' +
       '<button type="button" class="btn btn-ghost" id="tg-delete" style="margin-top:8px; color:var(--red);">Delete this moment</button>';
+    ov.querySelectorAll('[data-h2]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var k = b.getAttribute('data-h2'), arr = Array.isArray(ev.h2) ? ev.h2.slice() : [], at = arr.indexOf(k);
+        if(at >= 0) arr.splice(at, 1); else arr.push(k);
+        if(arr.length) ev.h2 = arr; else delete ev.h2;
+        if(arr.indexOf('consist') < 0) delete ev.h2lvl;
+        ev.note = (ov.querySelector('#tg-note').value || '').trim();
+        saveData(); renderTrackerTag(id, idx, fromLive);
+      });
+    });
+    ov.querySelectorAll('[data-h2lvl]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var v = b.getAttribute('data-h2lvl'); if(ev.h2lvl === v) delete ev.h2lvl; else ev.h2lvl = v;
+        ev.note = (ov.querySelector('#tg-note').value || '').trim();
+        saveData(); renderTrackerTag(id, idx, fromLive);
+      });
+    });
     ov.querySelectorAll('[data-oct]').forEach(function(b){
       b.addEventListener('click', function(){
         var k = b.getAttribute('data-oct'), arr = Array.isArray(ev.oct) ? ev.oct.slice() : [], at = arr.indexOf(k);
@@ -6647,11 +6802,14 @@
       return '<details class="card cfg-sec" style="margin-top:12px;"' + (gi === 0 ? ' open' : '') + '><summary><b>' + escapeHtml(g.name) + '</b> <span class="card-meta">· ' + ev.games.length + ' match' + (ev.games.length === 1 ? '' : 'es') + ', ' + ev.ww + ' went well</span></summary>' +
         '<div class="hint" style="margin:8px 0;">' + sub + '</div>' + glance +
         sec('BLUE qualities in this block', blueH) + sec('Matches', matchesH) + sec('Training and notes from Lily', trainH) + sec('Weekly reviews', revH) + sec('My 3 IFAs in this block', ifaH) + sec('Chelsea attributes shown', '<div class="eng-char">' + escapeHtml(attrH) + '</div>') + '</details>';
-    }).join('') + '<div class="hint" style="margin-top:12px;">Chelsea does not publish fixed dates for the blocks (about six weeks each, flexible). Blocks 3, 4 and 5 (December to May) will appear when they start.</div>' +
+    }).join('') + '<div class="hint" style="margin-top:12px;">Chelsea does not publish fixed dates for the blocks (about six weeks each, flexible). Block 3 starts the second half (4 Jan 2027 unless you change it below). Blocks 4 and 5 appear when you add their start dates.</div>' +
       '<div class="card" style="margin-top:10px;"><div class="card-title" style="font-size:14px;">When each block started</div><div class="hint" style="margin:0 0 6px;">Only used to sort games and notes into blocks. Change a date if the club tells you.</div>' +
       '<div class="field"><label>Block 1 started</label><input type="date" id="bd-b1" value="' + (((state.blockDates || {}).b1) || BLOCK_DEFAULTS.b1) + '"></div>' +
-      '<div class="field"><label>Block 2 started</label><input type="date" id="bd-b2" value="' + (((state.blockDates || {}).b2) || BLOCK_DEFAULTS.b2) + '"></div></div>';
-    ['b1', 'b2'].forEach(function(k){
+      '<div class="field"><label>Block 2 started</label><input type="date" id="bd-b2" value="' + (((state.blockDates || {}).b2) || BLOCK_DEFAULTS.b2) + '"></div>' +
+      '<div class="field"><label>Block 3 starts (H2)</label><input type="date" id="bd-b3" value="' + (((state.blockDates || {}).b3) || BLOCK_DEFAULTS.b3) + '"></div>' +
+      '<div class="field"><label>Block 4 starts (when known)</label><input type="date" id="bd-b4" value="' + ((state.blockDates || {}).b4 || '') + '"></div>' +
+      '<div class="field"><label>Block 5 starts (when known)</label><input type="date" id="bd-b5" value="' + ((state.blockDates || {}).b5 || '') + '"></div></div>';
+    ['b1', 'b2', 'b3', 'b4', 'b5'].forEach(function(k){
       var inp = document.getElementById('bd-' + k);
       if(inp) inp.addEventListener('change', function(){ if(!inp.value) return; state.blockDates = state.blockDates || {}; state.blockDates[k] = inp.value; saveData(); renderJournal(); });
     });
@@ -7126,7 +7284,7 @@
     var gamesHtml = games.map(function(m){
       var evs = (m.t.events || []).map(function(e, i){ return { e:e, i:i }; });
       var goals = evs.filter(function(x){ return x.e.key === 'goal'; }).length;
-      var shown = evs.filter(function(x){ var e = x.e; return momentTagged(e) || (e.oct && e.oct.length) || e.iapPick || e.note || IDP_IFAS.some(function(i){ return evLinked(e, i.key); }); })
+      var shown = evs.filter(function(x){ var e = x.e; return momentTagged(e) || (e.oct && e.oct.length) || (e.h2 && e.h2.length) || e.iapPick || e.note || IDP_IFAS.some(function(i){ return evLinked(e, i.key); }); })
         .sort(function(a, b){ return (a.e.t || 0) - (b.e.t || 0); });
       var rows = shown.map(function(x){
         var e = x.e, sc = momScore(e), mark = sc >= 1 ? '✓ Went well' : (sc <= -1 || e.iapPick === 'L' ? '📘 To learn' : '');
