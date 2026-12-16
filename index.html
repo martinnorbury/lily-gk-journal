@@ -844,8 +844,10 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
   }
 
-  var APP_VERSION = 'v101';
+  var APP_VERSION = 'v103';
   var CHANGELOG = [
+    { version:'v103', notes:'The tracker now follows what the coaches look for. Five buttons in the order of the IFAs: Command (IFA 1), Distribution (IFA 2), Crosses (IFA 3), Shot-stopping and 1v1 & behind the line (Dominate the Goal and the bravery principle), plus Goal Conceded. Only facts are recorded. After the game each moment\'s screen is shorter: Position, Decision and Execution, then only the coach targets that fit that moment (two new ones: Organised before danger and Found the free player), a note, and a closed More detail section holding the 20 attributes and the IFA tag. Past games keep all their data and scores.' },
+    { version:'v102', notes:'Schedule and Today fixes. The club PDF for 14 Dec has an older week hidden under the current one, and the importer read both, which put a Brighton game and an IAP Meeting into one Tuesday match and doubled Friday training. The import now reads only the top (current) week and ignores an exact repeat of the same session. IAP Meeting and Dome Surface are recognised. Today now lists every session for the day, including classroom and gym. To clear the bad 13 Dec import, import this week\'s PDF again.' },
     { version:'v101', notes:'15 Dec 2026 IAP review recorded and the second half set up. The review outcome is saved beside the 2 Oct feedback (the 2 Oct notes are kept as H1 history). The three IFAs have H2 wording from Block 3 (Jan to May 2027) while the original wording stays as H1. Five new 15 Dec coaching tags on each moment (Full Commitment / Bravery, Flatter Driven Ball, Proactive Cross Scan, Error Reset & Composure, 90-Min Consistency with held or dipped), shown first for games from Block 3 and tied into Pick 12, Where we are and the Season cards. Card 3 is filled with the three agreed goals. Block 3 starts on 4 Jan 2027 (change it in the Journal tab); Blocks 4 and 5 appear when you add their dates.' },
     { version:'v100', notes:'Reset for the end-of-season review from 23 Feb 2027. IAP & Xmas Prep is now Season Review Prep, and opens on a new Where we are tab: days to go, games recorded and how many moments are still unreviewed, moments tied to each 2 Oct target, weekly reviews saved, clips picked out of 12, each with the next thing to do. The 15 Dec dates are gone from the header, the Xmas cards tab is Season cards, and the Dec briefing is labelled as the Dec briefing. Lily\'s goals, her Next boxes on the IFA pages and the Weekly Summary PDF moved into closed Archive sections; nothing was deleted and the data is untouched.' },
     { version:'v99', notes:'New Pick 12 tab in IAP & Xmas Prep: every tracked moment from the games sorted into four buckets (IFA 1, IFA 2, IFA 3, 2 Oct / Dominate the Goal), newest game first, each with the video time ready to copy, what happened, Went Well or Learning, one-tap Oct 2 tags, and Pick as Success or Pick as Learning. A live tally shows 2 Success and 1 Learning per theme and the total out of 12. The bucket 4 filter shows saves, long-range shots and goals not yet tied to a 2 Oct target. When all 12 are chosen, a one-tap copy gives the Clip, Theme, Match, MM:SS, Type, Comment list to paste beside Hudl. Picks feed the Hudl clips tab and the briefing PDF, and a pick now belongs to one theme only.' },
@@ -1809,20 +1811,29 @@
       how:'Practise dealing with crosses more frequently in training.', who:'Unchanged from H1' }
   ];
   var DEC15_TARGETS = [
+    { key:'organise', title:'Organised before danger',    hint:'Organised or directed the back line before danger, influence and prevent' },
+    { key:'free',     title:'Found the free player',      hint:'Found the free player or free full-back with the distribution' },
     { key:'commit',  title:'Full Commitment / Bravery',   hint:'Committed fully to claim, tip, pass or scramble, no half-committing' },
     { key:'driven',  title:'Flatter Driven Ball',         hint:'Purposeful driven distribution, finding the free player, not a loopy clearance' },
     { key:'scan',    title:'Proactive Cross Scan',        hint:'Early scan and a higher starting position to cut out the cross' },
     { key:'reset',   title:'Error Reset & Composure',     hint:'Immediate mental reset after a mistake or goal (the Brighton benchmark)' },
     { key:'consist', title:'90-Min Consistency',          hint:'Level held across the whole match, or dipped' }
   ];
-  var H2_MAP = { commit:['ifa3', 'goal'], driven:['ifa2'], scan:['ifa3'], reset:['goal'], consist:[] };
+  var H2_MAP = { organise:['ifa1'], free:['ifa2'], commit:['ifa3', 'goal'], driven:['ifa2'], scan:['ifa3'], reset:['goal'], consist:[] };
+  // which coach targets fit which kind of moment (the rest sit under a closed heading)
+  var H2_REL = { cmd:['organise', 'reset'], ifa2:['driven', 'free', 'reset'], cross:['scan', 'commit', 'reset'], out:['commit', 'reset'], one:['commit', 'reset'], goal:['reset', 'commit'] };
   function tgTargetsHtml(ev, track){
     var sess = track && track.sessionId ? state.schedule.find(function(x){ return x.id === track.sessionId; }) : null;
     var d = (sess && sess.date) || (track && track.date) || '';
     var isH2 = d && d >= h2From();
     var h2 = Array.isArray(ev.h2) ? ev.h2 : [], oc = Array.isArray(ev.oct) ? ev.oct : [];
-    var h2Html = '<div class="section-label" style="margin-top:14px;">15 Dec coaching targets <span class="card-meta" style="text-transform:none;">· tap any this moment shows' + (isH2 ? '' : ' (for games from Block 3)') + '</span></div>' +
-      '<div class="trk-detail">' + DEC15_TARGETS.map(function(o){ return '<button type="button" class="trk-chip' + (h2.indexOf(o.key) >= 0 ? ' on' : '') + '" data-h2="' + o.key + '" title="' + escapeHtml(o.hint) + '">' + escapeHtml(o.title) + '</button>'; }).join('') + '</div>' +
+    var ar = ev.key === 'goal' ? 'goal' : ((trackerAreaOf(ev.key) || {}).key || '');
+    var rel = (H2_REL[ar] || DEC15_TARGETS.map(function(o){ return o.key; })).concat(['consist']);
+    function chip(o){ return '<button type="button" class="trk-chip' + (h2.indexOf(o.key) >= 0 ? ' on' : '') + '" data-h2="' + o.key + '" title="' + escapeHtml(o.hint) + '">' + escapeHtml(o.title) + '</button>'; }
+    var relT = DEC15_TARGETS.filter(function(o){ return rel.indexOf(o.key) >= 0; }), otherT = DEC15_TARGETS.filter(function(o){ return rel.indexOf(o.key) < 0; });
+    var h2Html = '<div class="section-label" style="margin-top:14px;">What the coaches look for <span class="card-meta" style="text-transform:none;">· tap any this moment shows' + (isH2 ? '' : ' (15 Dec targets, for games from Block 3)') + '</span></div>' +
+      '<div class="trk-detail">' + relT.map(chip).join('') + '</div>' +
+      (otherT.length ? '<details class="cfg-sec" style="margin-top:6px;"' + (otherT.some(function(o){ return h2.indexOf(o.key) >= 0; }) ? ' open' : '') + '><summary>Other coach targets</summary><div class="trk-detail">' + otherT.map(chip).join('') + '</div></details>' : '') +
       (h2.indexOf('consist') >= 0 ? '<div class="trk-detail"><span class="hint" style="margin:0;">In this moment the level:</span><button type="button" class="trk-chip' + (ev.h2lvl === 'held' ? ' on' : '') + '" data-h2lvl="held">Held</button><button type="button" class="trk-chip' + (ev.h2lvl === 'dip' ? ' on' : '') + '" data-h2lvl="dip">Dipped</button></div>' : '');
     var octHtml = '<div class="section-label" style="margin-top:14px;">Oct 2 staff feedback <span class="card-meta" style="text-transform:none;">· H1 targets, optional, tap any this moment shows</span></div>' +
       '<div class="trk-detail">' + OCT_TARGETS.map(function(o){ return '<button type="button" class="trk-chip' + (oc.indexOf(o.key) >= 0 ? ' on' : '') + '" data-oct="' + o.key + '">' + escapeHtml(o.title) + '</button>'; }).join('') + '</div>';
@@ -2084,7 +2095,7 @@
   var PK_THEME = { ifa1:'IFA 1 Communication', ifa2:'IFA 2 Distribution', ifa3:'IFA 3 Crosses', goal:'Dominate the Goal' };
   var PK_OCT_BTN = { set:'Stance Height', alive:'Alive Earlier', cross:'Cross Patience', mind:'Resilience' };
   var PK_GOAL_KEYS = IP_GOAL_OK.concat(IP_GOAL_BAD, ['goal', 'sethigh', 'alive', 'setlow', 'readcross', 'rushed']);
-  function pkIsLong(e){ var d = e.details || (e.detail ? String(e.detail).split(' · ') : []); return d.indexOf('Long range') >= 0; }
+  function pkIsLong(e){ var d = e.details || (e.detail ? String(e.detail).split(' · ') : []); return d.indexOf('Long range') >= 0 || e.src === 'Long range'; }
   function pkShotLike(e){ return e.key === 'save' || e.key === 'bigsave' || e.key === 'goal' || pkIsLong(e); }
   function pkInBucket(key, e){
     if(Array.isArray(e.h2) && e.h2.some(function(k){ return (H2_MAP[k] || []).indexOf(key) >= 0; })) return true;
@@ -3549,11 +3560,19 @@
   ];
   // v75: the live tracker has two buttons, In and Out of possession, and only events that can score. The old areas stay for past games.
   TRACKER_AREAS.forEach(function(a){ a.legacy = true; });
-  TRACKER_AREAS.unshift(
-    { key:'out', label:'Out of possession', good:['save', 'bigsave', 'pensave', 'won1v1', 'cross', 'bib_clear'], neutral:[], bad:['penconceded', 'mistake_chance'], detail:[] },
-    { key:'in',  label:'In possession',     good:['in_start', 'in_chance', 'in_assist'], neutral:[], bad:['turnover_chance'], detail:[] },
-    { key:'ifa2', label:'Distribution (IFA 2, no points)', good:[], neutral:['in_around', 'in_through', 'in_over'], bad:[], detail:[] }
-  );
+  // v103: five live buttons in the order of what the coaches look for (IFA 1, IFA 2, IFA 3, then the goal). Only facts are recorded here;
+  // judgements (set high, scan, commitment, composure) are added when reviewing the video. Old areas stay so past games resolve.
+  (function(){
+    var A = {}; TRACKER_AREAS.forEach(function(a){ A[a.key] = a; });
+    var cmd  = { key:'cmd',  label:'Command (IFA 1)', good:['call'], neutral:['clash'], bad:['nocall'], detail:[] };
+    var dist = { key:'ifa2', label:'Distribution (IFA 2)', good:['in_start', 'in_chance', 'in_assist'], neutral:['in_around', 'in_through', 'in_over'], bad:['turnover_chance'], detail:[] };
+    var crs  = A.cross; crs.label = 'Crosses (IFA 3)'; crs.good = ['cross', 'punch']; crs.neutral = ['stayed']; crs.bad = ['crossmiss']; crs.legacy = false; crs.detail = [];
+    var out  = { key:'out', label:'Shot-stopping', good:['save', 'bigsave', 'pensave'], neutral:[], bad:['spill', 'penconceded', 'mistake_chance'], detail:[] };
+    var one  = A.one; one.label = '1v1 & behind the line'; one.good = ['won1v1', 'bib_clear']; one.neutral = ['bib_stay', 'bib_beat']; one.bad = ['lost1v1']; one.legacy = false; one.detail = [];
+    var rest = TRACKER_AREAS.filter(function(a){ return ['cross', 'one'].indexOf(a.key) < 0; });
+    TRACKER_AREAS.length = 0;
+    [cmd, dist, crs, out, one].concat(rest).forEach(function(a){ TRACKER_AREAS.push(a); });
+  })();
   // Review layer (added while watching the video). Five independent dimensions, one choice each, all optional.
   var REVIEW_DIMS = [
     { k:'pos', label:'Position', std:null, opts:[['good', 'Good'], ['part', 'Partly'], ['poor', 'Not good']] },
@@ -3688,6 +3707,7 @@
     var a = trackerAreaOf(ev.key);
     if(!a) return [];
     if(a.key === 'out' || a.key === 'shot' || a.key === 'one' || a.key === 'space' || a.key === 'cross') return SYL_OUT;
+    if(a.key === 'cmd') return [];
     if(a.key === 'in' || a.key === 'ifa2' || a.key === 'dist') return SYL_IN;
     return [];
   }
@@ -3705,7 +3725,7 @@
       { f:'to', label:'Who to', opts:TK_TO.map(function(x){ return [x, x]; }) },
       { f:'len', label:'Length', opts:TK_LEN.map(function(x){ return [x, x]; }) } ];
     if(ev.key === 'mistake_chance') return !inReview ? [] : [{ f:'what', label:'What was the mistake?', opts:TK_WHAT.map(function(x){ return [x, x]; }) }];
-    if(ev.key !== 'goal' && ev.key !== 'turnover' && (function(){ var a = trackerAreaOf(ev.key); return a && a.key === 'out'; })()) return !inReview ? [] : [{ f:'src', label:'Came from', opts:TK_SRC.map(function(x){ return [x, x]; }) }];
+    if(ev.key !== 'goal' && ev.key !== 'turnover' && (function(){ var a = trackerAreaOf(ev.key); return a && (a.key === 'out' || a.key === 'cross'); })()) return !inReview ? [] : [{ f:'src', label:'Came from', opts:TK_SRC.map(function(x){ return [x, x]; }) }];
     if(ev.key === 'goal') return [
       { f:'arose', label:'How did the chance arise?', opts:TK_AROSE.map(function(x){ return [x, x]; }) },
       { f:'outside', label:'Shot from', opts:[['1', 'Outside the box']] } ];
@@ -4684,18 +4704,19 @@
         var fresh = REVIEW_DIMS.filter(function(d){ return /^(pos|dec|exe|attr)$/.test(d.k); });
         var older = REVIEW_DIMS.filter(function(d){ return !/^(pos|dec|exe|attr)$/.test(d.k); });
         var hasOlder = older.some(function(d){ return R[d.k]; });
-        return fresh.map(function(d){ return d.k === 'attr' ? attrRow(d) : row(d); }).join('') + (hasOlder ? '<details class="cfg-sec" style="margin-top:14px;" open><summary>Earlier tags on this moment</summary>' + older.filter(function(d){ return R[d.k]; }).map(row).join('') + '</details>' : '');
+        return fresh.filter(function(d){ return d.k !== 'attr'; }).map(row).join('') + tgTargetsHtml(ev, track) +
+          '<details class="cfg-sec" data-more="1" style="margin-top:14px;"' + (trackerOverlayState.moreOpen ? ' open' : '') + '><summary>More detail (optional): the 20 Chelsea attributes and the IFA tag' + (rvArr(R.attr).length ? ' · ' + rvArr(R.attr).length + ' picked' : '') + '</summary>' + attrRow(fresh.filter(function(d){ return d.k === 'attr'; })[0]) + '<div class="section-label" style="margin-top:14px;">IFA tag for this moment <span class="card-meta" style="text-transform:none;">· adds it to that IFA page' + (evOptIfa(ev) ? ' (already linked to ' + escapeHtml(evOptIfa(ev).toUpperCase().replace('IFA', 'IFA ')) + ' by what it is)' : '') + '</span></div>' +
+      '<div class="trk-detail">' + IDP_IFAS.map(function(i){ return '<button type="button" class="trk-chip' + ((ev.ifas || []).indexOf(i.key) >= 0 ? ' on' : '') + '" data-ifatag="' + i.key + '">' + i.key.toUpperCase().replace('IFA', 'IFA ') + '</button>'; }).join('') + '</div>' + '</details>' +
+          (hasOlder ? '<details class="cfg-sec" style="margin-top:14px;" open><summary>Earlier tags on this moment</summary>' + older.filter(function(d){ return R[d.k]; }).map(row).join('') + '</details>' : '');
       })() +
-      tgTargetsHtml(ev, track) +
-      '<div class="section-label" style="margin-top:14px;">IFA tag for this moment <span class="card-meta" style="text-transform:none;">· adds it to that IFA page' + (evOptIfa(ev) ? ' (already linked to ' + escapeHtml(evOptIfa(ev).toUpperCase().replace('IFA', 'IFA ')) + ' by what it is)' : '') + '</span></div>' +
-      '<div class="trk-detail">' + IDP_IFAS.map(function(i){ return '<button type="button" class="trk-chip' + ((ev.ifas || []).indexOf(i.key) >= 0 ? ' on' : '') + '" data-ifatag="' + i.key + '">' + i.key.toUpperCase().replace('IFA', 'IFA ') + '</button>'; }).join('') + '</div>' +
-      (by === 'L' ? '<div class="section-label" style="margin-top:14px;">My Hudl playlist <span class="card-meta" style="text-transform:none;">· Lily\'s own pick for the Dec playlist</span></div>' +
+            (by === 'L' ? '<div class="section-label" style="margin-top:14px;">My Hudl playlist <span class="card-meta" style="text-transform:none;">· Lily\'s own pick for the Dec playlist</span></div>' +
         '<div class="trk-detail"><button type="button" class="trk-chip' + (ev.iapPick === 'S' ? ' on' : '') + '" data-pick="S">⭐ Success clip</button><button type="button" class="trk-chip' + (ev.iapPick === 'L' ? ' on' : '') + '" data-pick="L">📘 Learning clip</button></div>' : '') +
       '<div class="section-label" style="margin-top:14px;">For the coach</div>' +
       '<div class="trk-detail"><button type="button" class="trk-chip' + (ev.ask ? ' on' : '') + '" id="tg-ask">❓ Ask the coach</button></div>' +
       '<div class="field" style="margin-top:10px;"><label>Question or note (optional)</label><textarea id="tg-note" rows="2" placeholder="e.g. Who should take the ball here?">' + escapeHtml(ev.note || '') + '</textarea></div>' +
       '<button type="button" class="btn btn-primary" id="tg-done" style="margin-top:12px;">Done</button>' +
       '<button type="button" class="btn btn-ghost" id="tg-delete" style="margin-top:8px; color:var(--red);">Delete this moment</button>';
+    ov.querySelectorAll('details[data-more]').forEach(function(d){ d.addEventListener('toggle', function(){ trackerOverlayState.moreOpen = d.open; }); });
     ov.querySelectorAll('[data-h2]').forEach(function(b){
       b.addEventListener('click', function(){
         var k = b.getAttribute('data-h2'), arr = Array.isArray(ev.h2) ? ev.h2.slice() : [], at = arr.indexOf(k);
@@ -5178,7 +5199,7 @@
     var dateStr = todayIso();
     var friendlyDate = today.toLocaleDateString('en-GB', { day:'numeric', month:'long' });
 
-    var todaysSessions = sortByTimeOfDay(state.schedule.filter(function(s){ return s.date === dateStr && (s.type === 'training' || s.type === 'match'); }));
+    var todaysSessions = sortByTimeOfDay(state.schedule.filter(function(s){ return s.date === dateStr && s.type !== 'rest'; }));
     var reflectionForSession = {};
     state.reflections.forEach(function(r){ if(r.sessionId) reflectionForSession[r.sessionId] = r; });
 
@@ -6413,6 +6434,11 @@
 
   function parseScheduleItems(items){
     var fullText = items.map(function(it){ return it.str; }).join(' ');
+    var allItems = items;
+    // v102: some club PDFs keep an older week hidden under the current one. The last MONDAY header starts the top (visible) layer.
+    var mondays = [];
+    items.forEach(function(it, i){ if(it.str.trim().toUpperCase() === 'MONDAY') mondays.push(i); });
+    if(mondays.length > 1) items = items.slice(mondays[mondays.length - 1]);
 
     var dayHeaders = [];
     items.forEach(function(it){
@@ -6463,7 +6489,7 @@
     // fixed labels like "NOTES" that sit below the table.
     // Anything at or below the NOTES line is a footnote for the whole week, not a day's session.
     var notesY = null;
-    items.forEach(function(it){ if(it.str.trim().toUpperCase() === 'NOTES' && notesY === null) notesY = it.transform[5]; });
+    allItems.forEach(function(it){ if(it.str.trim().toUpperCase() === 'NOTES' && notesY === null) notesY = it.transform[5]; });
     var xs = columns.map(function(c){ return c.x; }).sort(function(a,b){ return a-b; });
     var spacing = xs.length > 1 ? (xs[xs.length-1] - xs[0]) / (xs.length - 1) : 999;
     var maxDist = spacing * 0.6;
@@ -6517,7 +6543,7 @@
 
     var isMatch = /\bgame\b|\bvs\.?\b|\bko\b/i.test(text);
     var coachMatch = text.match(/Coach:\s*([A-Za-z]+)/i);
-    var locMatch = text.match(/(Hub\s*\d*|Main)\s*(Grass|3G|Astro)/i);
+    var locMatch = text.match(/(Hub\s*\d*|Main|Dome)\s*(Grass|3G|Astro|Surface)/i);
     var sharedCoach = coachMatch ? coachMatch[1] : '';
     var sharedLocation = locMatch ? locMatch[0].replace(/\s+/g,' ').trim() : '';
     var themeMatch = text.match(/dominate\s+the\s+(goal|ball|area|space)/i);
@@ -6545,11 +6571,11 @@
     }
 
     // Multiple activities in one day (e.g. "Classroom 17:45  Gym 18:15  Session 19:00")
-    var activityRegex = /(Classroom|Gym|Session)\s*[:\-]?\s*(\d{1,2}:\d{2})/gi;
+    var activityRegex = /(Classroom|Gym|Session|IAP\s+Meeting)\s*[:\-]?\s*(\d{1,2}:\d{2})/gi;
     var found = [];
     var am;
     while((am = activityRegex.exec(text)) !== null){
-      found.push({ keyword: am[1].toLowerCase(), time: am[2] });
+      found.push({ keyword: am[1].toLowerCase().replace(/\s+/g, ' '), time: am[2] });
     }
 
     if(found.length > 0){
@@ -6559,6 +6585,11 @@
           e.type = 'analysis';
           e.title = 'Analysis Session';
           e.location = 'Classroom';
+        } else if(f.keyword === 'iap meeting'){
+          e.type = 'analysis';
+          e.title = 'IAP Meeting';
+          e.location = 'Meeting';
+          e.coach = '';
         } else if(f.keyword === 'gym'){
           e.type = 'gym';
           e.title = 'Gym Session';
@@ -6680,13 +6711,16 @@
         if(missingDate){ alert('Some days have no date — pick the week starting date at the top (or fill in each date) and try again.'); return; }
         try{
           var newEntries = [];
-          var datesToReplace = [];
+          var datesToReplace = [], seenKeys = {};
           document.querySelectorAll('.import-row').forEach(function(row){
             if(row.querySelector('.imp-off').checked) return;
             var type = row.querySelector('.imp-type.active') ? row.querySelector('.imp-type.active').getAttribute('data-type') : 'training';
             var date = row.querySelector('.imp-date').value;
             if(!date) return;
             datesToReplace.push(date);
+            var dupKey = date + '|' + type + '|' + row.querySelector('.imp-time').value.trim() + '|' + row.querySelector('.imp-title').value.trim().toLowerCase();
+            if(seenKeys[dupKey]) return;
+            seenKeys[dupKey] = true;
             // keep the old entry's id, photo and Hudl link when the same kind of session is re-imported on that date
             var prev = (state.schedule || []).find(function(o){ return o.date === date && o.type === type; });
             newEntries.push({
