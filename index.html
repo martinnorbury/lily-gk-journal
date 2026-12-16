@@ -731,59 +731,22 @@
     <input type="file" id="import-pdf-input" accept="application/pdf" style="display:none;">
     <div id="import-status" style="font-size:12px; color:var(--text-faint); margin-top:8px; text-align:center; font-family:'JetBrains Mono',monospace;"></div>
     <button class="btn btn-ghost" id="add-schedule-btn" style="margin-top:10px;">+ Add Session Manually</button>
-    <button class="btn btn-ghost" id="weekly-review-btn" style="margin-top:10px;">Weekly Review (from our catch-up)</button>
+    <button class="btn btn-ghost" id="weekly-review-btn" style="margin-top:10px;">Weekly Review</button>
   </div>
 
-  <!-- JOURNAL VIEW -->
+  <!-- SEASON VIEW (Journal and Progress merged, v104) -->
   <div class="gk-view hidden" id="view-journal">
-    <div class="section-label">Journal</div>
-    <div class="hint" style="margin-bottom:8px;">Results by block. Each block holds everything in its dates: matches, training notes, weekly reviews, the 3 IFAs and the attributes shown. Built automatically. Nothing to fill in.</div>
+    <div class="section-label" style="margin-top:0;">Season so far</div>
+    <div class="stat-grid" id="progress-stats"></div>
+    <div class="section-label">The 3 IFAs across the matches</div>
+    <div id="progress-ifa-links"></div>
+    <button type="button" class="btn btn-ghost" id="season-ifa-open" style="margin-top:8px;">See the match moments by focus area</button>
+    <button class="btn btn-primary" id="open-my-story-btn" style="margin-top:8px;">Open My Story (game by game)</button>
+    <div class="section-label">By block</div>
+    <div class="hint" style="margin-bottom:0;">Facts only, counted from the schedule and the tracker. Mark a session missed if it did not happen. Use Copy for Gemini to write each block summary.</div>
     <div id="journal-list"></div>
     <details class="cfg-sec" style="margin-top:14px;"><summary>Archive: Weekly Summary PDF (built from Lily's own entries, not used)</summary><button class="btn btn-primary" id="weekly-summary-btn" style="margin-top:8px;">Weekly Summary (PDF)</button></details>
     <button class="btn btn-ghost" id="backup-btn" style="margin-top:10px;">Backup / Restore Records</button>
-  </div>
-
-  <!-- PROGRESS VIEW -->
-  <div class="gk-view hidden" id="view-progress">
-    <div class="section-label">Season Overview</div>
-    <div class="stat-grid" id="progress-stats"></div>
-
-    <div class="section-label">Linked To My Focus Areas</div>
-    <div class="hint" style="margin-bottom:0;">Weeks that touched each IFA, and match moments linked to it. Tap one to see the evidence.</div>
-    <div id="progress-ifa-links"></div>
-
-    <div class="section-label">Chelsea GK Profile Attributes</div>
-    <div class="hint" style="margin-bottom:0;">Match moments tagged with each attribute (and weekly-review mentions). A filled chip has evidence, an empty one is still to find.</div>
-    <div id="progress-attrs"></div>
-
-    <div class="section-label">My Story So Far</div>
-    <div class="card">
-      <div class="hint" style="margin-bottom:12px;">The season game by game, built from the match moments you have reviewed: what went well, what to learn, and which IFA, attributes and Oct 2 targets each one shows.</div>
-      <button class="btn btn-primary" id="open-my-story-btn">Open My Story</button>
-    </div>
-
-    <!-- IAP Review Briefing button/card removed 2026-08-20 (v28) alongside the whole
-         IDP/IFA system — real Season Vision + IFA data confirmed against Lily's actual
-         Chelsea IDP document, but pulled from the app until her IAP meeting in early
-         October, when it'll actually be used. openIapBriefingModal() and everything it
-         calls (computeIapData, renderIapBriefing, generateIapBriefingPdf) are untouched
-         in the JS. To restore: re-add
-         <div class="section-label">IAP Review Briefing</div>
-         <div class="card">
-           <div class="hint" style="margin-bottom:12px;">Compile a date-filtered summary of her progress to bring to a review meeting.</div>
-           <button class="btn btn-primary" id="open-iap-briefing-btn">Generate IAP Review Briefing</button>
-         </div>
-         here, and re-add its wiring line (search this file for openIapBriefingModal to find where it was removed from). -->
-
-    <!-- Form Over Time chart, Standards averages, and By Theme sections removed
-         2026-08-20 (v27.2) — felt too clinical/score-heavy for now. The underlying
-         drawChart / renderAttrAverages / renderThemeAverages JS functions are still
-         intact and unchanged, but the #progress-chart / #attr-averages / #theme-averages
-         HTML containers and their calls in renderProgress() were removed along with
-         this block. To restore: re-add the three section-label + container divs here
-         (svg#progress-chart with the training/match/analysis legend, card#attr-averages,
-         card#theme-averages) and re-add the drawChart(...)/renderAttrAverages(refs)/
-         renderThemeAverages(refs) calls at the end of renderProgress(). -->
   </div>
 
   <!-- STANDARDS VIEW -->
@@ -812,15 +775,11 @@
     </button>
     <button class="nav-item" data-view="journal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-      Journal
+      Season
     </button>
     <button class="nav-item" data-view="tracker">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><polyline points="12 8 12 13 15 15"/><line x1="10" y1="2" x2="14" y2="2"/></svg>
       Tracker
-    </button>
-    <button class="nav-item" data-view="progress">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="4" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="20" y1="20" x2="20" y2="14"/></svg>
-      Progress
     </button>
     <button class="nav-item" data-view="standards">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.3 6.9.9-5 4.8 1.3 6.9L12 17.6 5.9 20.9l1.3-6.9-5-4.8 6.9-.9z"/></svg>
@@ -844,8 +803,10 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
   }
 
-  var APP_VERSION = 'v103';
+  var APP_VERSION = 'v105';
   var CHANGELOG = [
+    { version:'v105', notes:'After-session review: three short questions plus which coach target showed up (Command, Distribution, Crosses, or one of the H2 targets). Saved per session. Today shows an After the session button on training sessions and matches only, not classroom or gym. The Weekly Review now lists that week\'s training and matches with their reviews, shows which coach targets came up, and copies the week for Gemini; the transcript method moved under Older method. Reviews roll up into each block on the Season tab and its Gemini copy.' },
+    { version:'v104', notes:'Journal and Progress are now one tab, Season. Top: season totals and the 3 IFAs across the matches. Then one card per block with facts only: matches played (counted from the schedule, so untracked games count), minutes, clean sheets, training, classroom and gym sessions, with Mark missed on any session. Each block has Copy block for Gemini (facts, IFA moments, after-session reviews and a prompt). Removed: training notes list, moments reviewed and went well counts, BLUE, Chelsea attributes and the duplicate lists. The BLUE question is gone from the weekly review. Standards still holds that background.' },
     { version:'v103', notes:'The tracker now follows what the coaches look for. Five buttons in the order of the IFAs: Command (IFA 1), Distribution (IFA 2), Crosses (IFA 3), Shot-stopping and 1v1 & behind the line (Dominate the Goal and the bravery principle), plus Goal Conceded. Only facts are recorded. After the game each moment\'s screen is shorter: Position, Decision and Execution, then only the coach targets that fit that moment (two new ones: Organised before danger and Found the free player), a note, and a closed More detail section holding the 20 attributes and the IFA tag. Past games keep all their data and scores.' },
     { version:'v102', notes:'Schedule and Today fixes. The club PDF for 14 Dec has an older week hidden under the current one, and the importer read both, which put a Brighton game and an IAP Meeting into one Tuesday match and doubled Friday training. The import now reads only the top (current) week and ignores an exact repeat of the same session. IAP Meeting and Dome Surface are recognised. Today now lists every session for the day, including classroom and gym. To clear the bad 13 Dec import, import this week\'s PDF again.' },
     { version:'v101', notes:'15 Dec 2026 IAP review recorded and the second half set up. The review outcome is saved beside the 2 Oct feedback (the 2 Oct notes are kept as H1 history). The three IFAs have H2 wording from Block 3 (Jan to May 2027) while the original wording stays as H1. Five new 15 Dec coaching tags on each moment (Full Commitment / Bravery, Flatter Driven Ball, Proactive Cross Scan, Error Reset & Composure, 90-Min Consistency with held or dipped), shown first for games from Block 3 and tied into Pick 12, Where we are and the Season cards. Card 3 is filled with the three agreed goals. Block 3 starts on 4 Jan 2027 (change it in the Journal tab); Blocks 4 and 5 appear when you add their dates.' },
@@ -5237,6 +5198,7 @@
         '</div>' +
         (s.focus ? '<div class="card-focus">' + escapeHtml(s.focus) + '</div>' : '') +
         (reflected ? '<div style="margin-top:10px; font-size:12px; font-family:\'JetBrains Mono\',monospace; color:var(--lime);">✓ In the journal</div>' : '') +
+        ((s.type === 'training' || s.type === 'match') && !/parents? forum|^tbc$/i.test(s.title || '') ? '<button type="button" class="btn ' + (carFor(s.id) ? 'btn-ghost' : 'btn-primary') + '" style="margin-top:10px;" data-car-open="' + s.id + '">' + (carFor(s.id) ? '✓ After-session review saved (edit)' : 'After the session: 4 quick questions') + '</button>' : '') +
       '</div>' + extras;
     }).join('');
 
@@ -5250,6 +5212,9 @@
     var gotoBtn = document.getElementById('today-goto-schedule');
     if(gotoBtn) gotoBtn.addEventListener('click', function(){ switchView('schedule'); });
 
+    document.querySelectorAll('[data-car-open]').forEach(function(b){
+      b.addEventListener('click', function(ev){ ev.stopPropagation(); var x = state.schedule.find(function(y){ return y.id === b.getAttribute('data-car-open'); }); if(x) openCarReview(x); });
+    });
     document.querySelectorAll('[data-today-session-id]').forEach(function(card){
       card.addEventListener('click', function(){
         var id = card.getAttribute('data-today-session-id');
@@ -5320,7 +5285,7 @@
   var HUDL_CLIP_STEPS = [
     { title:'Open the footage', text:'Tap "Watch on Hudl" above. Video controls sit below the footage.' },
     { title:'Create a clip', text:'Find the moment, then tap "Create Clip" at the bottom right.' },
-    { title:'Trim & comment', text:'Use the blue bar at the bottom to extend or cut the clip\'s length. Drag the white bar to the exact moment, then write a comment on the right — try one of her Standards or Blue words (Brave, Connected, Edge...) to describe it.' },
+    { title:'Trim & comment', text:'Use the blue bar at the bottom to extend or cut the clip\'s length. Drag the white bar to the exact moment, then write a comment on the right — describe what she did and which coach target it shows.' },
     { title:'Share to a playlist', text:'Select the saved clips and tap "Share in Playlist."' },
     { title:'First time: name the playlist', text:'Create a new playlist titled with her name + 26/27 (e.g. "Lily 26/27"), and keep adding to that same one across the season. Playlists can also be titled to a specific game or event, to flag talking points for coaches.' },
     { title:'Tag yourself', text:'On the playlist, tap the three dots → Open Details → choose her name from the player dropdown. This is what lets coaches and analysts see it in their own feed.' },
@@ -5974,6 +5939,111 @@
   // The weekly video catch-up is recorded (e.g. Fieldy), the transcript goes to Claude / NotebookLM with
   // the prompt below, and the JSON that comes back is pasted here. The app checks it, shows what it will
   // do, and only then saves. Lily never has to log anything.
+  // ---------- v105: After-session review (4 short questions), saved per session ----------
+  var CAR_QS = [
+    { k:'well', label:'What went well?' },
+    { k:'diff', label:'What to do differently, and where?' },
+    { k:'next', label:'One thing for next time' }
+  ];
+  function carFor(sessId){ return (state.carReviews || []).find(function(c){ return c.sessionId === sessId; }) || null; }
+  function carTargetsLabel(c){
+    var out = [];
+    (c.ifas || []).forEach(function(k){ var f = [['ifa1', 'Command'], ['ifa2', 'Distribution'], ['ifa3', 'Crosses']].find(function(x){ return x[0] === k; }); if(f) out.push(f[1]); });
+    (c.targets || []).forEach(function(k){ var t = DEC15_TARGETS.find(function(x){ return x.key === k; }); if(t) out.push(t.title); });
+    return out.join(', ');
+  }
+  function carText(c){
+    var bits = [];
+    if(c.well) bits.push('Went well: ' + ipSafe(c.well));
+    if(c.diff) bits.push('Do differently: ' + ipSafe(c.diff));
+    var tl = carTargetsLabel(c); if(tl) bits.push('Showed up: ' + tl);
+    if(c.next) bits.push('Next time: ' + ipSafe(c.next));
+    return bits.join(' | ');
+  }
+  function openCarReview(sess, after){
+    var cur = carFor(sess.id) || { ifas:[], targets:[] };
+    var ifas = (cur.ifas || []).slice(), targets = (cur.targets || []).slice();
+    var title = (sess.type === 'match' ? 'Match' + (sess.opponent ? ' vs ' + sess.opponent : '') : (sess.title || 'Training'));
+    function chips(list, sel, attr){ return list.map(function(x){ return '<button type="button" class="trk-chip' + (sel.indexOf(x[0]) > -1 ? ' on' : '') + '" ' + attr + '="' + x[0] + '">' + escapeHtml(x[1]) + '</button>'; }).join(''); }
+    openModal(
+      '<div class="modal-handle"></div>' +
+      '<div class="modal-header"><h2>After the session</h2><button class="modal-close" id="close-modal">×</button></div>' +
+      '<div class="card-meta" style="margin-bottom:10px;">' + escapeHtml(title) + ' · ' + escapeHtml(fmtDate(sess.date)) + '</div>' +
+      '<div class="field"><label>' + CAR_QS[0].label + '</label><textarea id="car-well" rows="2">' + escapeHtml(cur.well || '') + '</textarea></div>' +
+      '<div class="field"><label>' + CAR_QS[1].label + '</label><textarea id="car-diff" rows="2">' + escapeHtml(cur.diff || '') + '</textarea></div>' +
+      '<div class="field"><label>Which coach target showed up?</label><div class="trk-detail">' + chips([['ifa1', 'Command'], ['ifa2', 'Distribution'], ['ifa3', 'Crosses']], ifas, 'data-car-ifa') + '</div>' +
+      '<div class="trk-detail" style="margin-top:6px;">' + chips(DEC15_TARGETS.map(function(t){ return [t.key, t.title]; }), targets, 'data-car-tg') + '</div></div>' +
+      '<div class="field"><label>' + CAR_QS[2].label + '</label><textarea id="car-next" rows="2">' + escapeHtml(cur.next || '') + '</textarea></div>' +
+      '<button type="button" class="btn btn-primary" id="car-save">Save</button>' +
+      (cur.id ? '<button type="button" class="btn btn-ghost" id="car-del" style="margin-top:8px;">Delete this review</button>' : '')
+    );
+    document.getElementById('close-modal').addEventListener('click', closeModal);
+    function toggle(arr, k){ var i = arr.indexOf(k); if(i > -1) arr.splice(i, 1); else arr.push(k); }
+    modalContent.querySelectorAll('[data-car-ifa]').forEach(function(b){ b.addEventListener('click', function(){ toggle(ifas, b.getAttribute('data-car-ifa')); b.classList.toggle('on'); }); });
+    modalContent.querySelectorAll('[data-car-tg]').forEach(function(b){ b.addEventListener('click', function(){ toggle(targets, b.getAttribute('data-car-tg')); b.classList.toggle('on'); }); });
+    document.getElementById('car-save').addEventListener('click', function(){
+      var rec = { id:cur.id || uid(), sessionId:sess.id, date:sess.date, type:sess.type, title:title,
+        well:document.getElementById('car-well').value.trim(), diff:document.getElementById('car-diff').value.trim(),
+        next:document.getElementById('car-next').value.trim(), ifas:ifas, targets:targets, createdAt:cur.createdAt || Date.now(), updatedAt:Date.now() };
+      state.carReviews = (state.carReviews || []).filter(function(c){ return c.sessionId !== sess.id; });
+      if(rec.well || rec.diff || rec.next || ifas.length || targets.length) state.carReviews.push(rec);
+      saveData(); closeModal();
+      if(after) after(); else if(currentView === 'today') renderToday();
+    });
+    var del = document.getElementById('car-del');
+    if(del) del.addEventListener('click', function(){
+      state.carReviews = (state.carReviews || []).filter(function(c){ return c.sessionId !== sess.id; });
+      saveData(); closeModal(); if(after) after(); else if(currentView === 'today') renderToday();
+    });
+  }
+  function carWeekText(weekIso){
+    var we = new Date(weekIso + 'T00:00:00'); we.setDate(we.getDate() + 6); var end = toIsoDate(we);
+    var rows = (state.carReviews || []).filter(function(c){ return c.date >= weekIso && c.date <= end; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+    var L = ['WEEK OF ' + fmtDate(weekIso).toUpperCase() + ': AFTER-SESSION REVIEWS'];
+    if(!rows.length) L.push('None recorded.');
+    rows.forEach(function(c){ L.push('- ' + fmtDate(c.date) + ' ' + c.title + ': ' + carText(c)); });
+    return L.join('\n');
+  }
+  function openWeeklyHub(){
+    var choices = wrWeekChoices();
+    var weekIso = toIsoDate(choices[0]);
+    function render(){
+      var we = new Date(weekIso + 'T00:00:00'); we.setDate(we.getDate() + 6); var end = toIsoDate(we);
+      var sess = state.schedule.filter(function(x){ return x.date >= weekIso && x.date <= end && (x.type === 'training' || x.type === 'match') && !x.missed && !/parents? forum|^tbc$/i.test(x.title || ''); }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+      var done = sess.filter(function(x){ return carFor(x.id); }).length;
+      var tally = {};
+      (state.carReviews || []).filter(function(c){ return c.date >= weekIso && c.date <= end; }).forEach(function(c){
+        (c.ifas || []).forEach(function(k){ tally[k] = (tally[k] || 0) + 1; });
+        (c.targets || []).forEach(function(k){ tally[k] = (tally[k] || 0) + 1; });
+      });
+      var names = { ifa1:'Command', ifa2:'Distribution', ifa3:'Crosses' }; DEC15_TARGETS.forEach(function(t){ names[t.key] = t.title; });
+      var tl = Object.keys(tally).map(function(k){ return names[k] + ' ' + tally[k]; }).join(' · ');
+      openModal(
+        '<div class="modal-handle"></div>' +
+        '<div class="modal-header"><h2>Weekly Review</h2><button class="modal-close" id="close-modal">×</button></div>' +
+        '<div class="field"><label>Which week?</label><select id="wr-week">' + choices.map(function(d){ var iso = toIsoDate(d); return '<option value="' + iso + '"' + (iso === weekIso ? ' selected' : '') + '>Week of ' + escapeHtml(fmtDate(iso)) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="hint" style="margin-bottom:6px;">' + done + ' of ' + sess.length + ' training sessions and matches reviewed.' + (tl ? ' Coach targets that showed up: ' + escapeHtml(tl) + '.' : '') + ' Tap a session to add or change its review.</div>' +
+        (sess.map(function(x){
+          var c = carFor(x.id);
+          return '<div class="card pressable" data-wk-car="' + x.id + '" style="margin-top:8px;"><div class="card-top"><div><div class="card-title" style="font-size:14px;">' + escapeHtml(fmtDate(x.date) + ' · ' + (x.type === 'match' ? 'Match' + (x.opponent ? ' vs ' + x.opponent : '') : (x.title || 'Training'))) + '</div>' +
+            (c ? '<div class="card-meta">' + escapeHtml(truncate(carText(c), 160)) + '</div>' : '<div class="card-meta">Not reviewed yet</div>') + '</div><span class="tag ' + x.type + '">' + (c ? '✓' : '+') + '</span></div></div>';
+        }).join('') || '<div class="hint">No training or matches in this week.</div>') +
+        '<button type="button" class="btn btn-ghost" id="wk-copy" style="margin-top:12px;">Copy the week for Gemini</button><div class="hint" id="wk-copied" style="display:none;margin-top:6px;"></div>' +
+        '<details class="cfg-sec" style="margin-top:14px;"><summary>Older method: from a catch-up transcript</summary><button type="button" class="btn btn-ghost" id="wr-old" style="margin-top:8px;">Open the transcript review</button></details>'
+      );
+      document.getElementById('close-modal').addEventListener('click', closeModal);
+      document.getElementById('wr-week').addEventListener('change', function(){ weekIso = this.value; render(); });
+      modalContent.querySelectorAll('[data-wk-car]').forEach(function(c){ c.addEventListener('click', function(){ var x = state.schedule.find(function(y){ return y.id === c.getAttribute('data-wk-car'); }); if(x) openCarReview(x, render); }); });
+      document.getElementById('wr-old').addEventListener('click', openWeeklyReview);
+      document.getElementById('wk-copy').addEventListener('click', function(){
+        var text = carWeekText(weekIso), note = document.getElementById('wk-copied');
+        function fb(){ note.style.display = 'block'; note.innerHTML = 'Select all of this and copy it:<textarea rows="6" style="width:100%;margin-top:6px;" readonly>' + escapeHtml(text) + '</textarea>'; }
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ note.style.display = 'block'; note.textContent = 'Copied.'; }, fb); } else { fb(); }
+      });
+    }
+    render();
+  }
+
   function wrWeekChoices(){
     var thisW = mondayOf(new Date());
     var out = [], d = new Date(thisW), first = new Date('2026-07-27T00:00:00');
@@ -6073,7 +6143,6 @@
     } else if(syl){
       q.push({ t:'Free week', q:'This was a free week for your own focus. Which of your three focus areas did you work on, and how?' });
     }
-    q.push({ t:'BLUE qualities', q:'Which of Brave, Lead, Unite or Edge showed up this week, and where? (Brave: ' + WR_BLOCK_DEF.BRAVE + '. Lead: ' + WR_BLOCK_DEF.LEAD + '. Unite: ' + WR_BLOCK_DEF.UNITE + '. Edge: ' + WR_BLOCK_DEF.EDGE + '.)' });
     q.push({ t:'Your focus areas', q:'Communication, distribution, crosses. Which of your three focus areas came up most this week? What happened, and what did you try?' });
     if(pick) q.push({ t:'Coach feedback', q:'The coaches asked you to work on: "' + ipSafe(pick.text) + '". Did you notice it this week? What did you try?' });
     matches.forEach(function(m){
@@ -6382,7 +6451,7 @@
   var DAY_NAMES = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
   var MONTH_NAMES = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 
-  document.getElementById('weekly-review-btn').addEventListener('click', openWeeklyReview);
+  document.getElementById('weekly-review-btn').addEventListener('click', openWeeklyHub);
 
   document.getElementById('import-pdf-btn').addEventListener('click', function(){
     document.getElementById('import-pdf-input').click();
@@ -6793,59 +6862,165 @@
     q.edge = steps + q.picks + (reviews || []).length; q.steps = steps; q.reviews = (reviews || []).length;
     return { games:games, rev:rev, ww:ww, attrs:attrs, q:q };
   }
+  // v104: Season tab (Journal and Progress merged). Facts only, counted from the schedule and tracker.
+  function seasonFacts(g){
+    var today = todayIso();
+    var inR = function(d){ return d && d >= g.from && d <= g.to; };
+    var sess = (state.schedule || []).filter(function(x){ return inR(x.date) && x.type !== 'rest'; });
+    var tracks = ipTracks();
+    var used = {};
+    var matches = [];
+    sess.filter(function(x){ return x.type === 'match'; }).forEach(function(x){
+      var tr = tracks.find(function(m){ return m.t.sessionId === x.id; }) || tracks.find(function(m){ return !used[m.t.id || m.date] && m.date === x.date; });
+      if(tr) used[tr.t.id || tr.date] = true;
+      matches.push({ date:x.date, opp:x.opponent || '', sess:x, tr:tr || null, future:x.date > today, missed:!!x.missed });
+    });
+    tracks.forEach(function(m){
+      if(!inR(m.date)) return;
+      if(matches.some(function(q){ return q.tr === m; })) return;
+      if(sess.some(function(x){ return x.type === 'match' && x.id === m.t.sessionId; })) return;
+      matches.push({ date:m.date, opp:m.opp || '', sess:null, tr:m, future:false, missed:false });
+    });
+    matches.sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+    function isTraining(x){ return x.type === 'training' && !/parents? forum|^tbc$/i.test(x.title || ''); }
+    function isClass(x){ return x.type === 'analysis' && !/iap meeting|review presentation/i.test(x.title || ''); }
+    function isGym(x){ return x.type === 'gym'; }
+    function cnt(fn){ var past = sess.filter(function(x){ return fn(x) && x.date <= today; }); return { done:past.filter(function(x){ return !x.missed; }).length, missed:past.filter(function(x){ return x.missed; }).length, rows:past }; }
+    var played = matches.filter(function(m){ return !m.future && !m.missed; });
+    var tracked = played.filter(function(m){ return m.tr; });
+    var mins = 0, gc = 0, cs = 0;
+    tracked.forEach(function(m){ var n = trackerGoalsConceded(m.tr.t); gc += n; if(!n) cs++; mins += ipMinutes(m.tr.t); });
+    return { matches:matches, played:played, tracked:tracked, toCome:matches.filter(function(m){ return m.future; }).length, mins:mins, gc:gc, cs:cs,
+      training:cnt(isTraining), classes:cnt(isClass), gym:cnt(isGym) };
+  }
+  function seasonIfaCounts(g){
+    return [['ifa1', 'Command'], ['ifa2', 'Distribution'], ['ifa3', 'Crosses']].map(function(x){
+      var mm = 0, gs = 0;
+      ipTracks().filter(function(m){ return m.date && m.date >= g.from && m.date <= g.to; }).forEach(function(m){ var n = (m.t.events || []).filter(function(e){ return evLinked(e, x[0]); }).length; mm += n; if(n) gs++; });
+      return { key:x[0], name:x[1], moments:mm, games:gs };
+    });
+  }
+  function blockCars(g){
+    return (state.carReviews || []).filter(function(c){ return c.date >= g.from && c.date <= g.to; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  }
+  function blockReviews(g){
+    return (state.weeklyReviews || []).filter(function(w){ return w.weekStart && w.weekStart <= g.to && w.weekStart >= weekOf(g.from); }).sort(function(a, b){ return a.weekStart < b.weekStart ? -1 : 1; });
+  }
+  function blockGeminiText(g){
+    var f = seasonFacts(g), ifs = seasonIfaCounts(g), revs = blockReviews(g);
+    var L = [];
+    L.push('LILY\'S GK JOURNAL: ' + g.name + ' (' + fmtDate(g.from) + (g.open ? ' to date' : ' to ' + fmtDate(g.to)) + ')');
+    L.push('Lily is a 14-year-old goalkeeper in the Chelsea FC Academy U15 squad.');
+    L.push('');
+    L.push('FACTS');
+    L.push('Matches played: ' + f.played.length + (f.toCome ? ' (' + f.toCome + ' still to come)' : '') + (f.tracked.length ? '; tracked on video: ' + f.tracked.length + ', minutes ' + f.mins + ', clean sheets ' + f.cs + ', goals conceded ' + f.gc : ''));
+    f.played.forEach(function(m){ L.push('- ' + fmtDate(m.date) + ' vs ' + (m.opp || 'opponent') + (m.tr ? ': ' + ipMinutes(m.tr.t) + ' min, conceded ' + trackerGoalsConceded(m.tr.t) : ': not tracked')); });
+    L.push('Training sessions: ' + f.training.done + (f.training.missed ? ' (missed ' + f.training.missed + ')' : ''));
+    L.push('Classroom sessions: ' + f.classes.done + (f.classes.missed ? ' (missed ' + f.classes.missed + ')' : ''));
+    L.push('Gym sessions: ' + f.gym.done + (f.gym.missed ? ' (missed ' + f.gym.missed + ')' : ''));
+    L.push('');
+    L.push('WHAT THE COACHES LOOK FOR (match moments linked to each IFA)');
+    ifs.forEach(function(i){ L.push('- ' + i.name + ': ' + i.moments + ' moment' + (i.moments === 1 ? '' : 's') + ' in ' + i.games + ' game' + (i.games === 1 ? '' : 's')); });
+    L.push('');
+    L.push('AFTER-SESSION REVIEWS (recorded in the car after training and matches)');
+    var cars = blockCars(g);
+    cars.forEach(function(c){ L.push('- ' + fmtDate(c.date) + ' ' + c.title + ': ' + carText(c)); });
+    if(!revs.length && !cars.length) L.push('None recorded in this block.');
+    revs.forEach(function(w){
+      L.push('- Week of ' + fmtDate(w.weekStart) + (w.summary ? ': ' + ipSafe(w.summary) : '') + ((w.goalProgress || []).length ? ' | Goals: ' + ipSafe(w.goalProgress.join('; ')) : ''));
+    });
+    var notes = (state.reflections || []).filter(function(r){ return r.type !== 'gym' && r.date >= g.from && r.date <= g.to && (r.wentWell || r.evenBetterIf || r.action); });
+    if(notes.length){
+      L.push('');
+      L.push('LILY\'S OWN NOTES');
+      notes.forEach(function(r){ L.push('- ' + fmtDate(r.date) + ': ' + [r.wentWell, r.evenBetterIf, r.action].filter(Boolean).map(ipSafe).join(' | ')); });
+    }
+    L.push('');
+    L.push('PROMPT FOR GEMINI');
+    L.push('Write a short summary of this block from Lily\'s point of view, in the first person, in plain words a 14-year-old would use (about 150 words). Start with what she did (matches, training, classroom, gym), then what went well and what she is working on, using the three IFAs (Command, Distribution, Crosses) and the reviews above. Use only what is written above. Do not invent events, scores or feelings.');
+    return L.join('\n');
+  }
+  function renderSeasonTop(){
+    var all = { name:'Season', from:IP_FROM, to:'2099-12-31' };
+    var f = seasonFacts(all);
+    function card(n, l){ return '<div class="stat-card"><div class="stat-num">' + n + '</div><div class="stat-label">' + l + '</div></div>'; }
+    var el = document.getElementById('progress-stats');
+    if(el) el.innerHTML = card(f.played.length, 'Matches') + card(f.mins || '—', 'Minutes (tracked)') + card(f.cs, 'Clean sheets') + card(f.gc, 'Goals conceded') + card(f.training.done, 'Training') + card(f.classes.done, 'Classroom') + card(f.gym.done, 'Gym');
+    renderProgressIfaLinks();
+  }
   function renderJournal(){
+    renderSeasonTop();
     var list = document.getElementById('journal-list'), today = todayIso();
     var groups = blockGroups().slice().reverse();
-    function inRange(d, g){ return d && d >= g.from && d <= g.to; }
+    var missRows = {};
     list.innerHTML = groups.map(function(g, gi){
-      var refs = (state.reflections || []).filter(function(r){ return r.type !== 'gym' && inRange(r.date, g); }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
-      var trainRefs = refs.filter(function(r){ return r.type === 'training'; });
-      var reviews = (state.weeklyReviews || []).filter(function(w){ return w.weekStart && w.weekStart <= g.to && w.weekStart >= weekOf(g.from); }).sort(function(a, b){ return a.weekStart < b.weekStart ? -1 : 1; });
-      var ev = blockEvidence(g, refs, reviews);
-      var cs = 0, gc = 0, mins = 0;
-      ev.games.forEach(function(m){ var n = trackerGoalsConceded(m.t); gc += n; if(!n) cs++; mins += ipMinutes(m.t); });
-      var glance = [
-        [ev.games.length, 'Matches'], [mins ? mins : '—', 'Minutes played'], [cs, 'Clean sheets'], [gc, 'Goals conceded'], [trainRefs.length, 'Training notes'], [reviews.length, 'Weekly reviews'], [ev.rev, 'Moments reviewed'], [ev.ww, 'Went well']
-      ].map(function(x){ return '<div class="journal-detail-row"><div class="k">' + x[1] + '</div><div class="v">' + x[0] + '</div></div>'; }).join('');
-      var matchesH = ev.games.slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; }).map(function(m){
-        var evs = m.t.events || [], r = evs.filter(function(e){ return momentTagged(e); }).length, w = evs.filter(function(e){ return momScore(e) >= 1; }).length;
-        var best = null; evs.forEach(function(e){ var sc = momScore(e); if(sc >= 1 && (!best || sc > best.score)) best = momRef(m, e); });
-        return '<div class="eng-char" style="margin:6px 0;"><b>' + escapeHtml(m.opp || 'Match') + '</b> <span class="card-meta">' + escapeHtml(m.date ? fmtDate(m.date) : '') + ' · ' + (ipMinutes(m.t) ? ipMinutes(m.t) + ' min · ' : '') + 'conceded ' + trackerGoalsConceded(m.t) + ' · rating ' + trackerFinalRating(m.t).toFixed(1) + (m.t.scoreLock ? ' 🔒' : '') + ' · ' + r + ' reviewed, ' + w + ' went well</span>' + (best ? '<br><span class="card-meta">Best: ▶ ' + escapeHtml(best.clock) + ' ' + escapeHtml(best.label) + (best.tags ? ' · ' + escapeHtml(best.tags) : '') + '</span>' : '') + '</div>';
-      }).join('') || '<div class="hint">No games in this block yet.</div>';
-      var trainH = refs.map(function(r){
-        var bits = [r.wentWell, r.evenBetterIf, r.action].filter(Boolean).map(function(t){ return truncate(String(t), 140); });
-        return '<div class="eng-char" style="margin:6px 0;"><b>' + escapeHtml(fmtDate(r.date)) + '</b> <span class="card-meta">' + escapeHtml(r.type === 'match' ? 'match note' : 'training') + (typeof r.overall === 'number' ? ' · ' + r.overall + '/5' : '') + '</span>' + (bits.length ? '<br><span class="card-meta">' + escapeHtml(bits.join(' · ')) + '</span>' : '') + '</div>';
-      }).join('') || '<div class="hint">No notes from Lily in this block.</div>';
-      var revH = reviews.map(function(w){
-        return '<div class="eng-char" style="margin:6px 0;"><b>Week of ' + escapeHtml(fmtDate(w.weekStart)) + '</b>' + (typeof w.weekScore === 'number' ? ' <span class="card-meta">· ' + w.weekScore + '/5</span>' : '') + (w.summary ? '<br><span class="card-meta">' + escapeHtml(truncate(w.summary, 220)) + '</span>' : '') +
-          ((w.goalProgress || []).length ? '<br><span class="card-meta">Goals: ' + escapeHtml(w.goalProgress.join(' · ')) + '</span>' : '') + '</div>';
-      }).join('') || '<div class="hint">No weekly reviews in this block.</div>';
-      var ifaH = IDP_IFAS.map(function(i){
-        var mm = 0, gs = 0; ev.games.forEach(function(m){ var n = (m.t.events || []).filter(function(e){ return evLinked(e, i.key); }).length; mm += n; if(n) gs++; });
-        var notes = refs.filter(function(r){ return getLinkedIfas(r).indexOf(i.key) > -1; }).length;
-        return '<div class="journal-detail-row"><div class="k">' + escapeHtml(i.title.replace(/ —.*$/, '')) + '</div><div class="v">' + mm + ' match moment' + (mm === 1 ? '' : 's') + ' in ' + gs + ' game' + (gs === 1 ? '' : 's') + ' · ' + notes + ' note' + (notes === 1 ? '' : 's') + '</div></div>';
+      var f = seasonFacts(g), revs = blockReviews(g), ifs = seasonIfaCounts(g);
+      var row = function(k, v){ return '<div class="journal-detail-row"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; };
+      var facts =
+        row('Matches played', f.played.length + (f.toCome ? ' <span class="card-meta">· ' + f.toCome + ' to come</span>' : '') + (f.matches.some(function(m){ return m.missed; }) ? ' <span class="card-meta">· ' + f.matches.filter(function(m){ return m.missed; }).length + ' missed</span>' : '')) +
+        row('Minutes', f.mins ? f.mins + ' <span class="card-meta">· in ' + f.tracked.length + ' tracked game' + (f.tracked.length === 1 ? '' : 's') + '</span>' : '—') +
+        row('Clean sheets · conceded', f.cs + ' · ' + f.gc + (f.tracked.length < f.played.length ? ' <span class="card-meta">· tracked games only</span>' : '')) +
+        row('Training sessions', f.training.done + (f.training.missed ? ' <span class="card-meta">· ' + f.training.missed + ' missed</span>' : '')) +
+        row('Classroom sessions', f.classes.done + (f.classes.missed ? ' <span class="card-meta">· ' + f.classes.missed + ' missed</span>' : '')) +
+        row('Gym sessions', f.gym.done + (f.gym.missed ? ' <span class="card-meta">· ' + f.gym.missed + ' missed</span>' : '')) +
+        row('After-session reviews', blockCars(g).length + ' <span class="card-meta">· of ' + (f.played.length + f.training.done) + ' games and training sessions</span>');
+      var matchesH = f.matches.slice().reverse().map(function(m){
+        var info = m.missed ? 'missed' : m.future ? 'to come' : m.tr ? ((ipMinutes(m.tr.t) ? ipMinutes(m.tr.t) + ' min · ' : '') + 'conceded ' + trackerGoalsConceded(m.tr.t) + ' · rating ' + trackerFinalRating(m.tr.t).toFixed(1) + (m.tr.t.scoreLock ? ' 🔒' : '')) : 'not tracked';
+        var btn = (m.sess && !m.future) ? ' <button type="button" class="btn btn-ghost" style="padding:2px 10px;font-size:11px;margin-left:6px;width:auto;display:inline-block;" data-miss="' + m.sess.id + '">' + (m.missed ? 'Undo missed' : 'Mark missed') + '</button>' : '';
+        return '<div class="eng-char" style="margin:6px 0;"><b>' + escapeHtml(m.opp || 'Match') + '</b> <span class="card-meta">' + escapeHtml(m.date ? fmtDate(m.date) : '') + ' · ' + escapeHtml(info) + '</span>' + btn + '</div>';
+      }).join('') || '<div class="hint">No matches in this block yet.</div>';
+      var sessRows = f.training.rows.concat(f.classes.rows, f.gym.rows).sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+      var sessH = sessRows.map(function(x){
+        var kind = x.type === 'gym' ? 'Gym' : x.type === 'analysis' ? 'Classroom' : 'Training';
+        return '<div class="eng-char" style="margin:6px 0;' + (x.missed ? 'opacity:.55;' : '') + '"><b>' + kind + '</b> <span class="card-meta">' + escapeHtml(fmtDate(x.date)) + (x.missed ? ' · missed' : '') + '</span> <button type="button" class="btn btn-ghost" style="padding:2px 10px;font-size:11px;margin-left:6px;width:auto;display:inline-block;" data-miss="' + x.id + '">' + (x.missed ? 'Undo missed' : 'Mark missed') + '</button></div>';
+      }).join('') || '<div class="hint">No sessions yet.</div>';
+      var ifaH = ifs.map(function(i){ return row(i.name, i.moments + ' moment' + (i.moments === 1 ? '' : 's') + ' in ' + i.games + ' game' + (i.games === 1 ? '' : 's')); }).join('');
+      var cars = blockCars(g);
+      var carH = cars.slice().reverse().map(function(c){
+        return '<div class="eng-char" style="margin:6px 0;"><b>' + escapeHtml(c.title) + '</b> <span class="card-meta">' + escapeHtml(fmtDate(c.date)) + '</span><br><span class="card-meta">' + escapeHtml(carText(c)) + '</span></div>';
       }).join('');
-      var attrDim = REVIEW_DIMS.find(function(d){ return d.k === 'attr'; });
-      var attrH = attrDim.opts.filter(function(o){ return ev.attrs[o[0]]; }).sort(function(a, b){ return ev.attrs[b[0]] - ev.attrs[a[0]]; }).map(function(o){ return o[1] + ' ' + ev.attrs[o[0]]; }).join(' · ') || 'None tagged yet.';
-      var q = ev.q;
-      var blueH = [['Brave', q.brave + ' brave or bounce-back moments', BLUE_DEF.BRAVE], ['Lead', q.lead + ' good calls or Leader moments', BLUE_DEF.LEAD], ['Unite', q.unite + ' Team Player moments', BLUE_DEF.UNITE], ['Edge', q.edge + ' ownership actions: ' + q.steps + ' next steps named, ' + q.picks + ' clips picked, ' + q.reviews + ' reviews done', BLUE_DEF.EDGE]].map(function(x){
-        return '<div class="journal-detail-row"><div class="k">' + x[0] + '</div><div class="v">' + escapeHtml(x[1]) + '</div></div>';
-      }).join('') + '<div class="hint" style="margin-top:6px;">BLUE qualities run through every block. They are counted, not scored. Edge is Lily\'s ownership actions.</div>';
+      var revH = carH + (revs.length ? revs.map(function(w){
+        return '<div class="eng-char" style="margin:6px 0;"><b>Week of ' + escapeHtml(fmtDate(w.weekStart)) + '</b>' + (w.summary ? '<br><span class="card-meta">' + escapeHtml(truncate(w.summary, 220)) + '</span>' : '') + '</div>';
+      }).join('') : '') || '<div class="hint">No after-session reviews recorded in this block yet.</div>';
       function sec(t, b){ return '<details class="cfg-sec" style="margin-top:8px;"><summary>' + t + '</summary>' + b + '</details>'; }
       var sub = escapeHtml(fmtDate(g.from) + (g.open ? ' onwards' : ' to ' + fmtDate(g.to))) + (g.open ? ' · current block' : ' · finished') + (g.note ? ' · ' + escapeHtml(g.note) : '');
-      return '<details class="card cfg-sec" style="margin-top:12px;"' + (gi === 0 ? ' open' : '') + '><summary><b>' + escapeHtml(g.name) + '</b> <span class="card-meta">· ' + ev.games.length + ' match' + (ev.games.length === 1 ? '' : 'es') + ', ' + ev.ww + ' went well</span></summary>' +
-        '<div class="hint" style="margin:8px 0;">' + sub + '</div>' + glance +
-        sec('BLUE qualities in this block', blueH) + sec('Matches', matchesH) + sec('Training and notes from Lily', trainH) + sec('Weekly reviews', revH) + sec('My 3 IFAs in this block', ifaH) + sec('Chelsea attributes shown', '<div class="eng-char">' + escapeHtml(attrH) + '</div>') + '</details>';
+      return '<details class="card cfg-sec" style="margin-top:12px;"' + (gi === 0 ? ' open' : '') + '><summary><b>' + escapeHtml(g.name) + '</b> <span class="card-meta">· ' + f.played.length + ' match' + (f.played.length === 1 ? '' : 'es') + ', ' + f.training.done + ' training, ' + f.classes.done + ' classroom, ' + f.gym.done + ' gym</span></summary>' +
+        '<div class="hint" style="margin:8px 0;">' + sub + '</div>' + facts +
+        sec('Matches', matchesH) + sec('My 3 IFAs in this block', ifaH) + sec('After-session reviews (' + cars.length + ')', revH) + sec('Sessions (mark one missed)', sessH) +
+        '<button type="button" class="btn btn-primary" style="margin-top:10px;" data-gem="' + gi + '">Copy block for Gemini</button><div class="hint" data-gem-note="' + gi + '" style="display:none;margin-top:4px;"></div></details>';
     }).join('') + '<div class="hint" style="margin-top:12px;">Chelsea does not publish fixed dates for the blocks (about six weeks each, flexible). Block 3 starts the second half (4 Jan 2027 unless you change it below). Blocks 4 and 5 appear when you add their start dates.</div>' +
-      '<div class="card" style="margin-top:10px;"><div class="card-title" style="font-size:14px;">When each block started</div><div class="hint" style="margin:0 0 6px;">Only used to sort games and notes into blocks. Change a date if the club tells you.</div>' +
+      '<details class="cfg-sec" style="margin-top:10px;"><summary>When each block started</summary><div class="hint" style="margin:6px 0;">Only used to sort games and sessions into blocks. Change a date if the club tells you.</div>' +
       '<div class="field"><label>Block 1 started</label><input type="date" id="bd-b1" value="' + (((state.blockDates || {}).b1) || BLOCK_DEFAULTS.b1) + '"></div>' +
       '<div class="field"><label>Block 2 started</label><input type="date" id="bd-b2" value="' + (((state.blockDates || {}).b2) || BLOCK_DEFAULTS.b2) + '"></div>' +
       '<div class="field"><label>Block 3 starts (H2)</label><input type="date" id="bd-b3" value="' + (((state.blockDates || {}).b3) || BLOCK_DEFAULTS.b3) + '"></div>' +
       '<div class="field"><label>Block 4 starts (when known)</label><input type="date" id="bd-b4" value="' + ((state.blockDates || {}).b4 || '') + '"></div>' +
-      '<div class="field"><label>Block 5 starts (when known)</label><input type="date" id="bd-b5" value="' + ((state.blockDates || {}).b5 || '') + '"></div></div>';
+      '<div class="field"><label>Block 5 starts (when known)</label><input type="date" id="bd-b5" value="' + ((state.blockDates || {}).b5 || '') + '"></div></details>';
     ['b1', 'b2', 'b3', 'b4', 'b5'].forEach(function(k){
       var inp = document.getElementById('bd-' + k);
       if(inp) inp.addEventListener('change', function(){ if(!inp.value) return; state.blockDates = state.blockDates || {}; state.blockDates[k] = inp.value; saveData(); renderJournal(); });
+    });
+    list.querySelectorAll('[data-miss]').forEach(function(b){
+      b.addEventListener('click', function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        var x = state.schedule.find(function(y){ return y.id === b.getAttribute('data-miss'); });
+        if(!x) return;
+        if(x.missed) delete x.missed; else x.missed = true;
+        var flags = [].map.call(list.querySelectorAll('details'), function(d){ return d.open; });
+        saveData(); renderJournal();
+        [].forEach.call(document.getElementById('journal-list').querySelectorAll('details'), function(d, i){ if(flags[i]) d.open = true; });
+      });
+    });
+    list.querySelectorAll('[data-gem]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var g = groups[parseInt(b.getAttribute('data-gem'), 10)], text = blockGeminiText(g);
+        var note = list.querySelector('[data-gem-note="' + b.getAttribute('data-gem') + '"]');
+        function done(msg){ note.style.display = 'block'; note.textContent = msg; }
+        function fallback(){
+          var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'width:100%;height:160px;margin-top:6px;';
+          note.style.display = 'block'; note.textContent = 'Copy this and paste it into Gemini:'; note.appendChild(ta); ta.select();
+        }
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ done('Copied. Paste it into Gemini.'); }, fallback); } else { fallback(); }
+      });
     });
   }
   function renderJournalOld(){
@@ -8325,6 +8500,7 @@
 
   document.getElementById('backup-btn').addEventListener('click', openBackupModal);
   document.getElementById('open-my-story-btn').addEventListener('click', openMatchStory);
+  document.getElementById('season-ifa-open').addEventListener('click', function(){ allRevView = 'ifa'; openAllReview(); });
 
   function openBackupModal(){
     var json = JSON.stringify(state, null, 2);
@@ -9052,14 +9228,13 @@
     if(versionBadge) versionBadge.textContent = APP_VERSION;
     document.getElementById('gk-greeting').textContent = currentView === 'today'
       ? new Date().toLocaleDateString('en-GB', { weekday:'long' })
-      : ({ tracker:'Match Tracker', schedule:'This Week', journal:'Journal', progress:'Your Progress', standards:'GK Standards' })[currentView];
+      : ({ tracker:'Match Tracker', schedule:'This Week', journal:'Season', standards:'GK Standards' })[currentView];
     renderFormStrip();
     renderAvatar();
     if(currentView === 'today') renderToday();
     if(currentView === 'tracker') renderTrackerView();
     if(currentView === 'schedule') renderSchedule();
     if(currentView === 'journal') renderJournal();
-    if(currentView === 'progress') renderProgress();
     if(currentView === 'standards'){ renderIdpSection(); renderEnglandSection(); renderGoals(); renderStandardsView(); }
   }
 
